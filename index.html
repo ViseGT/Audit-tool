@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="巡檢紀錄">
+<title>巡檢紀錄</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* VOICE: 現場手機工具，清爽、輕、單手好按
+   IDEA: 一張乾淨的電子巡檢單，底部像手機 App 的分頁列
+   PICTURE: 工具本身；整理結果以淡藍預覽卡呈現
+   COLOUR and TYPE: 近白底、白卡無框、藍色唯一強調、分級綠黃橘紅；系統中文字體
+   LAYOUT: 手機單欄＋底部分頁列；760px 以上分頁移到頂部 */
+:root{
+  --bg:#f6f7f9;--card:#fff;--ink:#1f2937;--sub:#8b919b;--line:#eceef1;--field:#f2f3f5;
+  --accent:#2563eb;--soft:#eef3fe;--s1:#16a34a;--s2:#d97706;--s3:#ea580c;--s4:#dc2626;
+  --nav:calc(60px + env(safe-area-inset-bottom));
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1115;--card:#181b21;--ink:#e6e7ea;--sub:#8d939e;--line:#262a32;--field:#21252d;--accent:#6ea0ff;--soft:#1c2740}
+}
+:root[data-theme=light]{--bg:#f6f7f9;--card:#fff;--ink:#1f2937;--sub:#8b919b;--line:#eceef1;--field:#f2f3f5;--accent:#2563eb;--soft:#eef3fe}
+:root[data-theme=dark]{--bg:#0f1115;--card:#181b21;--ink:#e6e7ea;--sub:#8d939e;--line:#262a32;--field:#21252d;--accent:#6ea0ff;--soft:#1c2740}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.55;overflow-x:clip}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.wrap{max-width:680px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:18px;margin:0;font-weight:700}
+.site{display:flex;gap:6px;align-items:center}
+.site select{width:auto;min-height:34px;padding:4px 26px 4px 10px;font-size:14px;margin:0;border-radius:999px;background-color:var(--card);font-weight:600}
+.dtabs{display:none}
+main{padding:4px 12px calc(var(--nav) + 20px)}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+h2{font-size:14px;margin:0 0 10px;font-weight:600;color:var(--sub);display:flex;justify-content:space-between;align-items:center;gap:8px}
+label.f{display:block;font-size:12px;color:var(--sub)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid transparent;
+  border-radius:10px;padding:9px 11px;margin-top:4px;min-height:44px;appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+textarea{resize:vertical;line-height:1.65}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:var(--card)}
+::placeholder{color:var(--sub);opacity:.75}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;border:0;background:var(--field);color:var(--ink);border-radius:12px;padding:10px 8px;font-size:15px;
+  cursor:pointer;font-family:inherit;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:500}
+.btn.pri{background:var(--accent);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;color:var(--accent);padding:6px 4px;flex:none;min-height:36px;font-size:14px}
+.btn.danger{background:transparent;color:var(--s4);flex:none;min-height:36px;font-size:14px;padding:6px 4px}
+.btn:active{opacity:.75}
+.btn:disabled{opacity:.45}
+.btn:focus-visible,.nav button:focus-visible,.tg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mic.on{background:var(--s4);color:#fff}
+.mic.on::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:p 1s infinite}
+@keyframes p{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.mic.on::before{animation:none}}
+.sevs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:4px}
+.sevs button{border:0;background:var(--field);color:var(--ink);border-radius:10px;padding:9px 0;font-size:15px;cursor:pointer;font-family:inherit;min-height:42px}
+.sevs button.on{color:#fff;font-weight:600}
+.sevs button.on[data-v=輕度]{background:var(--s1)}.sevs button.on[data-v=中度]{background:var(--s2)}
+.sevs button.on[data-v=重度]{background:var(--s3)}.sevs button.on[data-v=嚴重]{background:var(--s4)}
+.sev{font-size:12px;font-weight:600;white-space:nowrap}
+.sev::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px;background:currentColor}
+.sev.輕度{color:var(--s1)}.sev.中度{color:var(--s2)}.sev.重度{color:var(--s3)}.sev.嚴重{color:var(--s4)}
+.pen{background:var(--field);border-radius:10px;padding:10px 12px;font-size:14px}
+.pen small{display:block;color:var(--sub);font-size:12px;margin-top:4px}
+.penempty{border:1px dashed var(--line);border-radius:10px;padding:10px;color:var(--sub);font-size:14px;text-align:center;cursor:pointer;margin-top:4px;background:transparent;width:100%;font-family:inherit}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin-bottom:4px}
+.code{font-weight:700;color:var(--accent);font-size:14px;font-variant-numeric:tabular-nums}
+.toggles{display:flex;flex-wrap:wrap;gap:6px}
+.tg{border:1px solid var(--line);background:transparent;color:var(--sub);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:inherit;min-height:34px}
+.tg.on{background:var(--soft);border-color:transparent;color:var(--accent);font-weight:600}
+.preview{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.75;min-height:60px;margin-top:10px}
+.preview:empty::before{content:"整理後的巡檢紀錄會出現在這裡";color:var(--sub)}
+.msg{font-size:13px;color:var(--sub);margin-top:8px;min-height:1em}
+.msg.err{color:var(--s4)}
+.item{background:var(--card);border-radius:14px;padding:10px 12px 6px;margin-bottom:10px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.item .when{font-size:12px;color:var(--sub)}
+.item textarea{background:transparent;padding:4px 0;min-height:0;margin:0;border:0;font-size:15px}
+.item textarea:focus{background:var(--field);padding:4px 6px}
+.item .btns{margin-top:0;justify-content:flex-end;gap:14px}
+.hint{color:var(--sub);font-size:13px;margin:0 4px 10px}
+.empty{text-align:center;color:var(--sub);padding:28px 10px;font-size:14px}
+.hide{display:none!important}
+.listhead{display:flex;justify-content:space-between;align-items:center;margin:4px 4px 10px}
+.listhead b{font-size:16px}
+.saved{font-size:12px;color:var(--sub);text-align:center;margin-top:6px}
+/* 罰則 */
+.searchbox{position:relative;margin-bottom:8px}
+#q{padding-right:42px;background:var(--card);margin:0}
+#qx{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:0;background:var(--field);color:var(--ink);width:30px;height:30px;border-radius:50%;font-size:14px;cursor:pointer}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:var(--card);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit}
+.chip.on{background:var(--ink);color:var(--bg);font-weight:600}
+.pcard .reason{font-size:15px;margin:2px 0 8px}
+.pcard .pen{font-weight:600}
+mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
+@media (prefers-color-scheme:dark){mark{background:#854d0e}}
+/* 底部分頁列（手機） */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:12;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);padding:4px 6px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.nav button{border:0;background:transparent;color:var(--sub);font-family:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 0;min-height:54px;cursor:pointer;position:relative}
+.nav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--accent);font-weight:600}
+.badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--s4);color:#fff;font-size:10px;line-height:16px;min-width:16px;padding:0 4px;border-radius:8px;font-weight:600}
+.badge:empty{display:none}
+/* 電腦：分頁在上方 */
+@media (min-width:760px){
+  :root{--nav:0px}
+  .nav{display:none}
+  .dtabs{display:flex;gap:4px;margin-top:10px;background:var(--field);padding:4px;border-radius:12px}
+  .dtabs button{flex:1;border:0;background:transparent;color:var(--sub);font:inherit;font-size:14px;padding:7px;border-radius:9px;cursor:pointer}
+  .dtabs button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  main{padding-bottom:40px}
+}
+/* 確認視窗 */
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:end center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media (min-width:760px){#mask{place-items:center}}
+.dlg{background:var(--card);border-radius:18px;padding:18px;width:min(420px,100%)}
+.dlg p{margin:0 0 4px;font-size:17px;font-weight:600}
+.dlg small{color:var(--sub);font-size:14px}
+.dlg .btn.red{background:var(--s4);color:#fff;font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav) + 16px);transform:translateX(-50%) translateY(10px);
+  background:#1f2937;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;
+  transition:.2s;z-index:40;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:360px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div style="display:flex;align-items:center;gap:8px"><img src="icons/icon-192.png" alt="" style="width:30px;height:30px;border-radius:8px"><h1>巡檢紀錄</h1><button id="gear" type="button" aria-label="設定" style="border:0;background:transparent;color:var(--sub);font-size:19px;cursor:pointer;padding:4px 6px;min-height:36px">⚙︎</button></div>
+    <div class="site">
+      <select id="f-grp" aria-label="廠區上級"></select>
+      <select id="f-site" aria-label="廠區"></select>
+    </div>
+  </div>
+  <div class="dtabs" id="dtabs">
+    <button data-t="ins" class="on">巡檢</button><button data-t="tbx">工具箱巡邏</button>
+    <button data-t="pen">罰則查詢</button><button data-t="list">今日清單 <span class="cnt"></span></button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <!-- 巡檢 / 工具箱 -->
+  <section id="vRec">
+    <div class="card">
+      <textarea id="raw" rows="4" aria-label="口述內容"></textarea>
+      <div class="btns">
+        <button class="btn mic hide" id="mic" type="button">🎙 語音</button>
+        <button class="btn pri" id="ai" type="button" style="flex:2">整理成巡檢紀錄</button>
+        <button class="btn" id="clr" type="button" style="flex:none;padding:10px 14px">清空</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>預覽
+        <span class="toggles">
+          <button class="tg" id="tgSite" type="button">顯示廠區</button>
+          <button class="tg" id="tgPen" type="button">附罰則</button>
+          <button class="tg hide" id="tgNum" type="button">編號</button>
+        </span>
+      </h2>
+      <div class="preview" id="pv"></div>
+      <div class="btns">
+        <button class="btn" id="add" type="button">加入清單</button>
+        <button class="btn pri" id="copy1" type="button" style="flex:2">複製這則</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>巡檢紀錄欄位</h2>
+      <div id="insOnly">
+        <div class="g2">
+          <label class="f">日期<input id="f-date" inputmode="numeric"></label>
+          <label class="f">主承商<input id="f-main" list="d-main" autocomplete="off"></label>
+        </div>
+        <div class="g3">
+          <label class="f">棟別<input id="f-bldg" list="d-bldg" autocomplete="off"></label>
+          <label class="f">樓層<input id="f-floor" list="d-floor" autocomplete="off"></label>
+          <label class="f">次承商<input id="f-sub" list="d-sub" autocomplete="off"></label>
+        </div>
+        <label class="f">缺失描述<textarea id="f-content" rows="3"></textarea></label>
+        <div style="margin-top:10px"><label class="f">對應罰則</label><div id="penbox"></div></div>
+        <div style="margin-top:10px"><label class="f">風險等級</label>
+          <div class="sevs" id="sevs">
+            <button type="button" data-v="輕度">輕度</button><button type="button" data-v="中度">中度</button>
+            <button type="button" data-v="重度">重度</button><button type="button" data-v="嚴重">嚴重</button>
+          </div>
+        </div>
+      </div>
+      <div id="tbxOnly" class="hide">
+        <div class="g2">
+          <label class="f">日期<input id="t-date" inputmode="numeric"></label>
+          <label class="f">主承商<input id="t-main" list="d-main" autocomplete="off"></label>
+        </div>
+        <label class="f">宣導事項（一行一項）<textarea id="t-items" rows="5"></textarea></label>
+      </div>
+      <datalist id="d-main"></datalist><datalist id="d-sub"></datalist><datalist id="d-bldg"></datalist><datalist id="d-floor"></datalist>
+    </div>
+  </section>
+
+  <!-- 罰則查詢 -->
+  <section id="vPen" class="hide">
+    <div class="searchbox">
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="關鍵字或項次，例：吊掛、安全帽、11-6" aria-label="搜尋罰則">
+      <button id="qx" aria-label="清除" class="hide">✕</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="hint" id="pHint"></p>
+    <div id="plist"></div>
+    <button class="btn hide" id="more" style="width:100%"></button>
+  </section>
+
+  <!-- 今日清單 -->
+  <section id="vList" class="hide">
+    <div class="listhead"><b>今日清單 <span class="cnt" style="color:var(--sub);font-weight:500;font-size:14px"></span></b>
+      <button class="btn danger" id="clrAll" type="button">一鍵清除</button></div>
+    <div id="list"></div>
+    <button class="btn pri" id="copyAll" type="button" style="width:100%">全部複製</button>
+    <div class="saved" id="saved"></div>
+  </section>
+</main>
+
+<nav class="nav" id="nav">
+  <button data-t="ins" class="on"><svg viewBox="0 0 24 24"><path d="M9 4h6l1 2h3v14H5V6h3z"/><path d="M9 12l2 2 4-4"/></svg>巡檢</button>
+  <button data-t="tbx"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M9 7V5h6v2M3 12h18"/></svg>工具箱</button>
+  <button data-t="pen"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>罰則</button>
+  <button data-t="list"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>清單<span class="badge cnt2"></span></button>
+</nav>
+
+<div id="mask" class="hide"><div class="dlg" role="dialog" aria-modal="true">
+  <p id="dlgT"></p><small id="dlgS"></small>
+  <div class="btns" style="margin-top:16px"><button class="btn" id="dlgNo" type="button">取消</button><button class="btn red" id="dlgYes" type="button">確定清除</button></div>
+</div></div>
+<div id="setm" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:center;padding:16px">
+<div class="dlg" role="dialog" aria-modal="true" style="width:min(460px,100%)">
+  <p>設定</p><small>「整理成巡檢紀錄」需要 Anthropic API Key。Key 只存在這台裝置的瀏覽器，不會上傳到 GitHub。</small>
+  <label class="f" style="margin-top:12px">Anthropic API Key<input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+  <label class="f" style="margin-top:10px">模型<select id="s-model">
+    <option value="claude-sonnet-5-5">Claude Sonnet 5.5（建議）</option>
+    <option value="claude-haiku-5-5">Claude Haiku 5.5（較快較便宜）</option>
+    <option value="claude-opus-5-5">Claude Opus 5.5（最準、較慢）</option></select></label>
+  <div class="btns" style="margin-top:16px"><button class="btn" id="s-no" type="button">取消</button><button class="btn pri" id="s-ok" type="button">儲存</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script src="data/sites.js"></script>
+<script src="data/penalties.js"></script>
+<script>
+{
+const SITES=window.SITES||{};
+const RAW=window.PENALTIES||[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')};
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1700)}
+
+/* ---------- 罰則資料 ---------- */
+const SEVS=['輕度','中度','重度','嚴重'];
+const TYPES=['一般巡檢','CPSD巡檢','安衛設施長巡檢'];
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[－—–_．.]/g,'-').replace(/\s+/g,' ').trim();
+const DATA=RAW.map((r,i)=>({i,type:r[0],cat:r[1],code:r[3],reason:r[4],pen:r[5],sev:r[6],
+  hay:norm([r[3],r[1],r[4],r[5],r[6],r[0]].join(' ')),nr:norm(r[4]),nc:norm(r[1]),np:norm(r[5])}));
+
+/* ---------- 廠區資料 ---------- */
+const SITE_OF={};for(const g in SITES)for(const s in SITES[g])SITE_OF[s]=g;
+const floorKey=f=>{const m=/^L?B(\d+)/i.exec(f);if(m)return -Number(m[1]);const n=/^L?(\d+)/i.exec(f);if(n)return Number(n[1]);return /RF|R\d/i.test(f)?999:500};
+function splitSite(code){const m=/^([A-Z]+\d*?)(P\d+[A-Z]?)$/.exec(code||'');return m?[m[1],m[2]]:[code||'','']}
+const curSite=()=>{const g=$('f-grp').value,s=$('f-site').value;return SITES[g]&&SITES[g][s]||null};
+function fill(dl,arr){dl.innerHTML=(arr||[]).map(v=>`<option value="${esc(v)}">`).join('')}
+$('f-grp').innerHTML=Object.keys(SITES).map(g=>`<option>${esc(g)}</option>`).join('');
+function fillSite(){const g=$('f-grp').value;$('f-site').innerHTML=Object.keys(SITES[g]||{}).map(s=>`<option>${esc(s)}</option>`).join('')}
+function refreshLists(){
+  const s=curSite();if(!s)return;
+  fill($('d-main'),s.m);
+  fill($('d-sub'),s.s[$('f-main').value.trim()]||[...new Set(Object.values(s.s).flat())]);
+  fill($('d-bldg'),s.b);
+  const fl=s.f[$('f-bldg').value.trim()]||[...new Set(Object.values(s.f).flat())];
+  fill($('d-floor'),[...fl].sort((a,c)=>floorKey(a)-floorKey(c)))}
+function setSite(code){const g=SITE_OF[code];if(!g)return false;$('f-grp').value=g;fillSite();$('f-site').value=code;refreshLists();return true}
+$('f-grp').onchange=()=>{fillSite();refreshLists();render();save()};
+$('f-site').onchange=()=>{refreshLists();render();save()};
+$('f-main').addEventListener('input',refreshLists);$('f-bldg').addEventListener('input',refreshLists);
+
+/* ---------- 狀態 ---------- */
+let mode='ins',tab='ins',sev='中度',penI=-1,showSite=false,showPen=false,numOn=false,list=[],raws={ins:'',tbx:''};
+function setSev(v){sev=v;document.querySelectorAll('#sevs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+$('sevs').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSev(sev===b.dataset.v?'':b.dataset.v);render();save()};
+function syncTg(){$('tgSite').classList.toggle('on',showSite);$('tgPen').classList.toggle('on',showPen);$('tgNum').classList.toggle('on',numOn)}
+$('tgSite').onclick=()=>{showSite=!showSite;syncTg();render();save()};
+$('tgPen').onclick=()=>{showPen=!showPen;syncTg();render();save()};
+$('tgNum').onclick=()=>{numOn=!numOn;syncTg();render();save()};
+
+function drawPen(){
+  const b=$('penbox');
+  if(penI<0){b.innerHTML=`<button type="button" class="penempty" id="penPick">整理時自動比對，或點這裡到罰則挑選</button>`;$('penPick').onclick=()=>setTab('pen');return}
+  const d=DATA[penI];
+  b.innerHTML=`<div class="pen" style="margin-top:4px"><div class="meta"><span class="code">${esc(d.code)}</span><span class="sev ${esc(d.sev)}">${esc(d.sev)}</span><span>${esc(d.cat)}</span></div>
+    <div>${esc(d.reason)}</div><small>罰則：${esc(d.pen)}</small>
+    <div class="btns" style="margin-top:4px;justify-content:flex-end;gap:16px"><button class="btn ghost" id="penChg" type="button">更換</button><button class="btn danger" id="penDel" type="button">移除</button></div></div>`;
+  $('penChg').onclick=()=>setTab('pen');$('penDel').onclick=()=>{setPen(-1);save()}}
+function setPen(i,withSev){penI=i;if(i>=0&&withSev)setSev(DATA[i].sev);drawPen();render()}
+
+/* ---------- 組成文字 ---------- */
+function build(){
+  const g=id=>$(id).value.trim();const[fab,ph]=splitSite($('f-site').value);
+  if(mode==='ins'){
+    let body=g('f-content').replace(/[。，,\s]+$/,'');if(!body)return '';
+    if(sev)body+=`，風險等級(${sev})`;
+    const con=[g('f-main'),g('f-sub')].filter(Boolean).join('/');
+    let t=[g('f-date'),showSite?fab:'',ph,g('f-bldg'),g('f-floor'),con].filter(Boolean).join(' ')+'\n'+body;
+    if(showPen&&penI>=0){const d=DATA[penI];t+=`\n違反項次：${d.code}，罰則：${d.pen}`}
+    return t}
+  const items=g('t-items').split('\n').map(s=>s.trim().replace(/^\d+[.、)]\s*/,'')).filter(Boolean);
+  if(!items.length)return '';
+  return [g('t-date'),showSite?fab:'',ph,g('t-main')].filter(Boolean).join(' ')+'\n'+items.map((s,i)=>(numOn?(i+1)+'. ':'')+s).join('\n')}
+function render(){$('pv').textContent=build()}
+['f-date','f-main','f-sub','f-bldg','f-floor','f-content','t-date','t-main','t-items'].forEach(id=>$(id).addEventListener('input',()=>{render();save()}));
+$('raw').addEventListener('input',()=>{raws[mode]=$('raw').value;save()});
+
+/* ---------- 暫存（本機＋雲端，跨裝置） ---------- */
+const LK='gt-insp-v2';
+const FIELDS=['f-date','f-main','f-sub','f-bldg','f-floor','f-content','t-date','t-main','t-items'];
+function snapshot(){const f={};FIELDS.forEach(id=>f[id]=$(id).value);
+  return{v:2,savedAt:Date.now(),site:$('f-site').value,showSite,showPen,numOn,list,raws,f,sev,pen:penI}}
+function restore(s){
+  if(!s||typeof s!=='object')return;
+  const sameDay=s.savedAt&&new Date(s.savedAt).toDateString()===new Date().toDateString();
+  if(typeof s.site==='string')setSite(s.site);
+  showSite=!!s.showSite;showPen=!!s.showPen;numOn=!!s.numOn;syncTg();
+  list=Array.isArray(s.list)?s.list.filter(x=>x&&typeof x.t==='string'):[];
+  raws={ins:String(s.raws&&s.raws.ins||''),tbx:String(s.raws&&s.raws.tbx||'')};
+  const f=s.f||{};FIELDS.forEach(id=>{if(typeof f[id]==='string')$(id).value=f[id]});
+  if(!sameDay||!$('f-date').value)$('f-date').value=today();
+  if(!sameDay||!$('t-date').value)$('t-date').value=today();
+  setSev(SEVS.includes(s.sev)||s.sev===''?s.sev:'中度');
+  penI=Number.isInteger(s.pen)&&DATA[s.pen]?s.pen:-1;drawPen();
+  $('raw').value=raws[mode];refreshLists();render();drawList()}
+let local=null;try{local=JSON.parse(localStorage.getItem(LK))}catch(e){}
+let db=null,docRef=null,dbT=null,dbBusy=false,dbDirty=false,lastSaved=0;
+function save(){
+  const s=snapshot();lastSaved=s.savedAt;
+  try{localStorage.setItem(LK,JSON.stringify(s))}catch(e){}
+  if(docRef){dbDirty=true;clearTimeout(dbT);dbT=setTimeout(flush,1200)}
+  showSaved()}
+async function flush(){
+  if(!docRef||dbBusy||!dbDirty)return;dbBusy=true;dbDirty=false;
+  try{await docRef.set(snapshot())}catch(e){if(e&&e.code==='invalid_argument'||e&&e.code==='revoked')docRef=null}
+  finally{dbBusy=false;if(dbDirty)flush()}}
+function showSaved(){if(!lastSaved){$('saved').textContent='';return}
+  const d=new Date(lastSaved);$('saved').textContent=`已暫存 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}（存在這台裝置的瀏覽器）`}
+addEventListener('pagehide',()=>{if(docRef&&dbDirty)flush()});
+
+/* ---------- 分頁 ---------- */
+const PH={ins:'口述或輸入缺失內容\n例：P4 CUP L10 漢唐威爾森，灑水頭裝設，有人踩消防管走來走去，沒有合格上下設備，已經叫他停工，請工安重新宣導',
+  tbx:'口述或輸入工具箱宣導內容\n例：大三億，動火下面不要有易燃物，防火毯要蓋好；砂輪機把手不能拆，要拆先找管理職並報安管中心'};
+function setTab(t){
+  tab=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('vRec').classList.toggle('hide',t==='pen'||t==='list');$('vPen').classList.toggle('hide',t!=='pen');$('vList').classList.toggle('hide',t!=='list');
+  if(t==='ins'||t==='tbx'){mode=t;$('insOnly').classList.toggle('hide',t!=='ins');$('tbxOnly').classList.toggle('hide',t!=='tbx');
+    $('tgPen').classList.toggle('hide',t!=='ins');$('tgNum').classList.toggle('hide',t!=='tbx');
+    $('raw').placeholder=PH[t];$('raw').value=raws[t];$('msg').textContent='';render()}
+  if(t==='pen')penRender();if(t==='list'){drawList();showSaved()}
+  scrollTo(0,0)}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+
+/* ---------- Claude 整理 ---------- */
+let dict=null,listening=false;
+const getKey=()=>{try{return localStorage.getItem('gt-api-key')||''}catch(e){return ''}};
+const getModel=()=>{try{return localStorage.getItem('gt-api-model')||'claude-sonnet-5-5'}catch(e){return 'claude-sonnet-5-5'}};
+async function askClaude(prompt){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),
+    'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:getModel(),max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+  if(!r.ok){const e=new Error('http');e.status=r.status;throw e}
+  const j=await r.json();const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+  const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw new Error('bad');
+  return JSON.parse(txt.slice(a,b+1))}
+function bigrams(s){const c=s.replace(/[^一-鿿]/g,'');const o=new Set();for(let i=0;i<c.length-1;i++)o.add(c.slice(i,i+2));return o}
+function candidates(text,n){
+  const bg=bigrams(text);if(!bg.size)return [];
+  return DATA.map(d=>{let s=0;for(const b of bg)if(d.reason.includes(b))s+=1;if(d.type==='一般巡檢')s+=.3;return[s,d]})
+    .filter(x=>x[0]>=1).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
+function siteBrief(){return Object.entries(SITE_OF).map(([s,g])=>`${s}（屬${g}）：${SITES[g][s].m.slice(0,25).join('、')}`).join('\n')}
+function siteDetail(){
+  const s=curSite();if(!s)return '';
+  const subs=[...new Set(Object.values(s.s).flat())].slice(0,250);
+  const safety=[...new Set(Object.values(s.g).flat())].slice(0,250);
+  const fl=Object.entries(s.f).map(([b,f])=>b+'：'+f.join('/')).join('；');
+  return `\n目前選定廠區 ${$('f-site').value} 的資料：\n主承商：${s.m.join('、')}\n次承商：${subs.join('、')}\n棟別與樓層：${fl}\n工安人員：${safety.join('、')}`}
+const KNOW=`【專業背景】你熟悉台灣營建工地與半導體廠（TSMC）建廠的作業方式、工地用語，以及職業安全衛生法規：職業安全衛生法、職業安全衛生設施規則、營造安全衛生設施標準（2公尺以上高處作業墜落防護、開口護欄、施工架）、高架作業勞工保護措施標準、起重升降機具安全規則（吊掛、指揮、警戒區）、缺氧症預防規則與局限空間作業、危害性化學品標示及通識規則、動火作業管理、臨時用電與感電防止、上鎖掛牌（LOTO）、承攬管理與協議組織。
+【工地常用詞彙】施工架、移動式施工架、施工架交叉拉桿、A字梯、合梯、拉梯、剪刀式高空工作車（剪刀車）、曲臂式高空工作車、自走車、小蜘蛛、吊籠、全吊車、吊卡車、移動式起重機、吊掛、吊掛手、指揮手、吊鉤防脫舌片、吊帶、鋼索、警示圈圍、警戒區、三角錐、連桿、警示帶、監視人員、背負式安全帶、安全母索、安全網、防墜網、安全欄杆、護欄、開口、洞洞板、上下設備、爬梯、動火作業、監火人員、防火毯、火花防護、滅火器、局限空間、氣體偵測、通風、電銲機、自動電擊防止裝置、漏電斷路器、接地、延長線、臨時盤、電盤開盤、砂輪機、護罩、把手、堆高機、油壓板車、炮車、戰車輪、土車、倒車引導人員、模板支撐、重架、鋼構組配、桶槽、水箱、屋頂作業、消防灑水頭、消防管路、風管、電纜架（Tray）、天花板、OA地板、管道間、柱位（A柱、1柱）、施工許可（PTW）、作業主管、工安、監工、Sponsor、安管中心、承攬商、主承商、次承商、PPE、安全帽、安全眼鏡、SDS。
+【語音辨識常見錯字（依語意判斷後修正）】監試→監視、全圍/圈為→圈圍、施工價→施工架、掉掛/調掛→吊掛、安全袋→安全帶、安全目索→安全母索、河堤/何梯→合梯、動動板→洞洞板、凍火/洞火→動火、防火談→防火毯、露電→漏電、沙輪機→砂輪機、戶欄→護欄、公安→工安、推高機→堆高機、剪刀材→剪刀車、侷限→局限。
+【理解目的再修正】先判斷這段敘述在說什麼危害（墜落、物體飛落、感電、火災、局限空間缺氧中毒、被撞被夾、倒塌等）、缺了哪一項防護或管理措施、現場做了什麼處置。用正確的法規/工地術語把句子寫清楚、寫完整，例如「沒綁安全帶」→「高處作業未確實使用背負式安全帶並鉤掛於安全母索」、「下面沒人顧」→「下方未設置監視人員」、「沒圍起來」→「未設置警示圈圍」。只能讓用詞更精準，不能新增口述沒有的事實、數字、人名或處置；不要寫法條條號。若有字聽不懂又無法從語意判斷，保留原字。
+【修正紀錄】在 JSON 加上 "fixes":["原詞→修正後", ...]，列出你改掉的錯字或口語用詞（最多 8 項，沒有就給 []）。`;
+function insPrompt(raw){
+  const cands=candidates(raw+' '+$('f-content').value,30);
+  const cur={date:$('f-date').value,site:$('f-site').value,bldg:$('f-bldg').value,floor:$('f-floor').value,main:$('f-main').value,sub:$('f-sub').value};
+  return `你是台灣半導體廠（TSMC）建廠工地的安全稽核巡檢紀錄助理。把巡檢人員的口述/草稿整理成正式巡檢紀錄欄位，只輸出 JSON，不要其他文字。
+格式：{"date":"MM/DD","site":"廠區代碼","bldg":"棟別","floor":"樓層","main":"主承商","sub":"次承商","content":"缺失描述","risk":"輕度|中度|重度|嚴重","pen":罰則編號}
+規則：
+- 口述沒提到的欄位給 ""，不要猜。date 只有明講日期才填。
+- site 必須是下方廠區清單中的代碼（如 F22P4、F22P5、AP7P3）。口述常省略廠區：若有說「F22 P5」「P5」就對應 F22P5；若只說主承商，且該主承商只出現在一個廠區，可填那個廠區；無法判斷就給 ""（沿用目前選定的廠區）。
+- 棟別、樓層、主承商、次承商、工安姓名請對應成清單中的正式寫法，並修正語音辨識的同音錯字。樓層格式如 L10、LB1、RF。
+- content 用正式書面語、全形標點，一段話依序寫：作業項目（多項用頓號）、缺失事實、現場處置與通知對象。不要寫日期、廠區、承商、風險等級；結尾不加句號。
+  參考：「消防電拉設、自走車作業，施工未設立警示圈圍、下方無監視人員，已立即要求暫停作業並通知工安XXX改善」
+  參考：「消防灑水頭裝設作業，人員違規踩踏消防管路移動，現場無合格上下設備，現場立即暫停工作，並通知工安XXX重新進行宣導，已通知Sponsor OOO」
+- 人名、職稱照口述保留，不要編造人名或口述沒有的處置；口語改正式（「叫他停」→「立即要求暫停作業」）。
+- pen：從下方「候選罰則」挑最符合此缺失的一條，填它的編號（數字）；都不符合給 -1。
+- risk：口述有明講等級就用口述的；否則 ""（系統會用罰則分級）。
+${KNOW}
+目前表單值：${JSON.stringify(cur)}
+
+廠區清單（代碼：主承商）：
+${siteBrief()}${siteDetail()}
+
+候選罰則（編號｜項次｜類別｜違反事由｜分級）：
+${cands.map(d=>`${d.i}｜${d.code}｜${d.cat}｜${d.reason}｜${d.sev}`).join('\n')||'（無）'}
+
+口述內容：
+${raw}`}
+function tbxPrompt(raw){
+  return `你是台灣半導體廠（TSMC）建廠工地的安全稽核助理，整理「工具箱會議（每日早上安全宣導）巡邏」紀錄。只輸出 JSON，不要其他文字。
+格式：{"date":"MM/DD","site":"廠區代碼","main":"主承商","items":["宣導事項1","宣導事項2"]}
+規則：
+- 每一則宣導事項獨立成一項，正式、簡潔的宣導語氣，全形標點，結尾不加句號；保留原本的要求與罰則，不新增口述沒有的內容。
+  參考：「動火作業下方不得有易燃物，未覆蓋防火毯者須完整覆蓋」「砂輪機把手請勿拆除，如有拆除需求請與管理職聯繫並通報安管中心」
+- 修正語音辨識同音錯字，主承商對應成清單中的正式名稱。
+- 沒提到的 date、site、main 給 ""。site 必須是清單中的代碼；只說主承商且該主承商只在一個廠區時可填該廠區。
+- 先理解宣導的目的（要防止什麼危害、要求落實什麼措施），用正確工地與職安術語改寫。
+${KNOW}
+目前選定廠區：${$('f-site').value}
+
+廠區清單（代碼：主承商）：
+${siteBrief()}
+
+口述內容：
+${raw}`}
+function inferSiteFromMain(m){
+  if(!m)return;const s=curSite();if(s&&s.m.includes(m))return;
+  const hits=Object.keys(SITE_OF).filter(c=>SITES[SITE_OF[c]][c].m.includes(m));if(hits.length===1)setSite(hits[0])}
+function apply(o){
+  if(!o||typeof o!=='object')throw new Error('bad');
+  const str=v=>typeof v==='string'?v.trim():'';
+  const p=mode==='ins'?'f-':'t-';
+  if(str(o.date))$(p+'date').value=str(o.date);
+  if(str(o.main))$(p+'main').value=str(o.main);
+  if(!(str(o.site)&&setSite(str(o.site))))inferSiteFromMain($(p+'main').value.trim());
+  if(mode==='ins'){
+    ['bldg','floor','sub'].forEach(k=>{if(str(o[k]))$('f-'+k).value=str(o[k])});
+    if(str(o.content))$('f-content').value=str(o.content);
+    const pi=Number(o.pen);setPen(Number.isInteger(pi)&&DATA[pi]?pi:-1,true);
+    if(SEVS.includes(str(o.risk)))setSev(str(o.risk));
+  }else if(Array.isArray(o.items))$('t-items').value=o.items.map(String).join('\n');
+  refreshLists();render();save()}
+function fallback(raw){
+  if(mode==='ins'){$('f-content').value=raw;const c=candidates(raw,1);if(c[0])setPen(c[0].i,true)}
+  else $('t-items').value=raw.split(/[\n；;]/).map(s=>s.trim()).filter(Boolean).join('\n');
+  render();save()}
+$('ai').onclick=async()=>{
+  const raw=$('raw').value.trim();const m=$('msg');m.className='msg';
+  if(!raw){m.textContent='請先說或輸入內容';return}
+  if(listening&&dict){try{await dict.stop()}catch(e){}}
+  if(!getKey()){fallback(raw);m.textContent='尚未設定 API Key（右上角 ⚙︎），已直接帶入原文';return}
+  $('ai').disabled=true;m.textContent='整理中…';
+  try{const o=await askClaude(mode==='ins'?insPrompt(raw):tbxPrompt(raw));apply(o);
+    const fx=Array.isArray(o.fixes)?o.fixes.filter(x=>typeof x==='string'&&x.trim()).slice(0,8):[];
+    m.textContent=fx.length?'已整理。修正用詞：'+fx.join('、'):'已整理，確認後即可複製'}
+  catch(e){m.className='msg err';m.textContent=e&&e.status===401?'API Key 無效，請到 ⚙︎ 重新設定':e&&e.status===429?'使用太頻繁，請稍後再試':e&&e.status?`整理失敗（錯誤 ${e.status}），請再試一次`:'整理失敗，請檢查網路後再試'}
+  finally{$('ai').disabled=false}};
+$('clr').onclick=()=>{$('raw').value='';raws[mode]='';
+  if(mode==='ins'){['f-bldg','f-floor','f-sub','f-main','f-content'].forEach(i=>$(i).value='');$('f-date').value=today();setPen(-1);setSev('中度')}
+  else{$('t-main').value='';$('t-items').value='';$('t-date').value=today()}
+  refreshLists();render();$('msg').textContent='';save()};
+
+/* ---------- 複製 / 清單 ---------- */
+async function copy(text){
+  try{await navigator.clipboard.writeText(text);return true}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);
+    let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
+$('copy1').onclick=async()=>{const t=build();if(!t){toast('還沒有內容');return}toast(await copy(t)?'已複製，可貼到群組':'複製失敗，請長按預覽文字手動複製')};
+const hm=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+function drawCount(){document.querySelectorAll('.cnt').forEach(e=>e.textContent=list.length?`(${list.length})`:'');document.querySelector('.cnt2').textContent=list.length||''}
+function drawList(){
+  drawCount();const L=$('list');
+  $('copyAll').classList.toggle('hide',!list.length);$('clrAll').classList.toggle('hide',!list.length);
+  if(!list.length){L.innerHTML='<div class="empty">清單是空的<br>在巡檢或工具箱頁按「加入清單」，一天多筆最後一次複製</div>';return}
+  L.innerHTML='';list.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='item';
+    const w=document.createElement('div');w.className='when';w.textContent=`${i+1}　·　${it.k==='tbx'?'工具箱':'巡檢'}　·　${hm(it.at)}`;
+    const ta=document.createElement('textarea');ta.value=it.t;ta.rows=Math.min(7,it.t.split('\n').length+1);ta.oninput=()=>{list[i].t=ta.value;save()};
+    const r=document.createElement('div');r.className='btns';
+    const c=document.createElement('button');c.className='btn ghost';c.type='button';c.textContent='複製';c.onclick=async()=>toast(await copy(list[i].t)?'已複製':'複製失敗');
+    const x=document.createElement('button');x.className='btn danger';x.type='button';x.textContent='刪除';x.onclick=()=>{const del=list.splice(i,1)[0];drawList();save();toast('已刪除一則')};
+    r.append(c,x);d.append(w,ta,r);L.appendChild(d)})}
+$('add').onclick=()=>{const t=build();if(!t){toast('還沒有內容');return}
+  list.push({t,at:Date.now(),k:mode});drawCount();toast(`已加入清單（共 ${list.length} 則）`);
+  $('raw').value='';raws[mode]='';
+  if(mode==='ins'){$('f-content').value='';setPen(-1);setSev('中度')}else $('t-items').value='';
+  $('msg').textContent='';render();save()};
+$('copyAll').onclick=async()=>{if(!list.length)return;toast(await copy(list.map(x=>x.t).join('\n\n'))?`已複製 ${list.length} 則`:'複製失敗')};
+function ask(title,sub,yes){$('dlgT').textContent=title;$('dlgS').textContent=sub;$('mask').classList.remove('hide');
+  $('dlgYes').onclick=()=>{$('mask').classList.add('hide');yes()};$('dlgYes').focus()}
+$('dlgNo').onclick=()=>$('mask').classList.add('hide');
+$('mask').onclick=e=>{if(e.target===$('mask'))$('mask').classList.add('hide')};
+$('clrAll').onclick=()=>ask(`確定清除全部 ${list.length} 則？`,'清除後無法復原，建議先「全部複製」貼到群組。',()=>{list=[];drawList();save();toast('清單已清除')});
+
+/* ---------- 罰則查詢 ---------- */
+const ps={q:'',type:null,sev:null,shown:40};
+const chips=$('chips');
+function chip(label,key,val){const b=document.createElement('button');b.className='chip';b.textContent=label;b.dataset.key=key;b.dataset.val=val??'';
+  b.onclick=()=>{ps[key]=ps[key]===val?null:val;ps.shown=40;penRender()};chips.appendChild(b)}
+chip('全部類型','type',null);TYPES.forEach(t=>chip(t.replace('巡檢',''),'type',t));SEVS.forEach(s=>chip(s,'sev',s));
+function hl(text,terms){let h=esc(text);const p=terms.map(t=>esc(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length);
+  if(!p.length)return h;try{return h.replace(new RegExp('('+p.join('|')+')','gi'),'<mark>$1</mark>')}catch(e){return h}}
+function penSearch(){
+  const terms=norm(ps.q).split(' ').filter(Boolean);
+  let res=DATA.filter(d=>(!ps.type||d.type===ps.type)&&(!ps.sev||d.sev===ps.sev)&&terms.every(t=>d.hay.includes(t)));
+  if(terms.length){const sc=d=>{let s=0;for(const t of terms){if(d.code===t)s+=1000;else if(/^\d+-?$/.test(t)&&d.code.startsWith(t.endsWith('-')?t:t+'-'))s+=500;
+      if(d.nc.includes(t))s+=30;if(d.nr.includes(t))s+=20;if(d.np.includes(t))s+=5}return s};
+    res=res.map(d=>[sc(d),d]).sort((a,b)=>b[0]-a[0]||a[1].i-b[1].i).map(x=>x[1])}
+  else if(!ps.type&&!ps.sev){const f=$('f-content').value.trim();if(f){const c=candidates(f,15);if(c.length)return{res:c,terms,sug:true}}}
+  return{res,terms}}
+function penRender(){
+  chips.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',ps[b.dataset.key]===(b.dataset.val||null)));
+  $('qx').classList.toggle('hide',!ps.q);
+  const{res,terms,sug}=penSearch();
+  $('pHint').textContent=sug?'依目前缺失描述推薦（輸入關鍵字可搜尋全部）':`${res.length} / ${DATA.length} 筆`;
+  if(!res.length){$('plist').innerHTML=`<div class="empty">找不到符合的罰則，試試較短的關鍵字或取消篩選</div>`;$('more').classList.add('hide');return}
+  $('plist').innerHTML=res.slice(0,ps.shown).map(d=>`<div class="card pcard" data-i="${d.i}">
+    <div class="meta"><span class="code">${hl(d.code,terms)}</span><span class="sev ${esc(d.sev)}">${esc(d.sev)}</span><span>${hl(d.cat,terms)} · ${esc(d.type)}</span></div>
+    <p class="reason">${hl(d.reason,terms)}</p><div class="pen">${hl(d.pen,terms)}</div>
+    <div class="btns"><button class="btn" data-a="cp">複製全文</button><button class="btn pri" data-a="use">${penI===d.i?'✓ 已套用':'套用到巡檢'}</button></div></div>`).join('');
+  $('more').classList.toggle('hide',res.length<=ps.shown);$('more').textContent=`顯示更多（還有 ${res.length-ps.shown} 筆）`}
+$('plist').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const d=DATA[+b.closest('.pcard').dataset.i];
+  if(b.dataset.a==='use'){setPen(d.i,true);save();setTab('ins');toast(`已套用 ${d.code}（${d.sev}）`)}
+  else toast(await copy(`【${d.code}】${d.cat}（${d.sev}）\n違反事由：${d.reason}\n罰則：${d.pen}`)?`已複製 ${d.code}`:'複製失敗')});
+let deb;$('q').addEventListener('input',e=>{clearTimeout(deb);deb=setTimeout(()=>{ps.q=e.target.value;ps.shown=40;penRender()},80)});
+$('qx').onclick=()=>{$('q').value='';ps.q='';penRender();$('q').focus()};
+$('more').onclick=()=>{ps.shown+=40;penRender()};
+
+/* ---------- 語音 ---------- */
+let base='';
+function micState(on){listening=on;$('mic').classList.toggle('on',on);$('mic').textContent=on?'停止':'🎙 語音'}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){$('mic').classList.remove('hide');}
+$('mic').onclick=()=>{
+  if(listening&&dict){dict.stop();return}
+  base=$('raw').value;if(base&&!/\s$/.test(base))base+='\n';
+  dict=new SR();dict.lang='zh-TW';dict.continuous=true;dict.interimResults=true;
+  dict.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}
+    if(fin){base+=fin;raws[mode]=base;save()}$('raw').value=base+part};
+  dict.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')$('msg').textContent='未允許麥克風，可改用手機鍵盤的語音輸入'};
+  dict.onend=()=>{micState(false);$('raw').value=base};
+  try{dict.start();micState(true)}catch(e){micState(false)}};
+
+/* ---------- 啟動 ---------- */
+if(!setSite('F22P4')){fillSite();refreshLists()}
+$('f-date').value=today();$('t-date').value=today();setSev('中度');syncTg();drawPen();
+if(local)restore(local);else{render();drawList()}
+setTab('ins');
+$('gear').onclick=()=>{$('s-key').value=getKey();$('s-model').value=getModel();$('setm').classList.remove('hide')};
+$('s-no').onclick=()=>$('setm').classList.add('hide');
+$('s-ok').onclick=()=>{try{localStorage.setItem('gt-api-key',$('s-key').value.trim());localStorage.setItem('gt-api-model',$('s-model').value)}catch(e){}
+  $('setm').classList.add('hide');toast('設定已儲存')};
+if(!Object.keys(SITES).length||!DATA.length)toast('資料檔讀取失敗，請確認 data 資料夾已上傳');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
