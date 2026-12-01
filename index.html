@@ -170,34 +170,8 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
   <!-- 巡檢 / 工具箱 -->
   <section id="vRec">
     <div class="card">
-      <textarea id="raw" rows="4" aria-label="口述內容"></textarea>
-      <div class="btns">
-        <button class="btn mic hide" id="mic" type="button">🎙 語音</button>
-        <button class="btn pri" id="ai" type="button" style="flex:2">整理成巡檢紀錄</button>
-        <button class="btn" id="clr" type="button" style="flex:none;padding:10px 14px">清空</button>
-      </div>
-      <div class="msg" id="msg"></div>
-    </div>
-
-    <div class="card">
-      <h2>預覽
-        <span class="toggles">
-          <button class="tg" id="tgSite" type="button">顯示廠區</button>
-          <button class="tg" id="tgRisk" type="button">風險等級</button>
-          <button class="tg" id="tgPen" type="button">附罰則</button>
-          <button class="tg hide" id="tgNum" type="button">編號</button>
-        </span>
-      </h2>
-      <div class="preview" id="pv"></div>
-      <div class="btns">
-        <button class="btn" id="add" type="button">加入清單</button>
-        <button class="btn pri" id="copy1" type="button" style="flex:2">複製這則</button>
-      </div>
-    </div>
-
-    <div class="card">
       <h2>巡檢紀錄欄位</h2>
-      <div id="insOnly">
+      <div class="ins">
         <div class="g2">
           <label class="f">日期<input id="f-date" inputmode="numeric"></label>
           <label class="f">主承商<input id="f-main" list="d-main" autocomplete="off"></label>
@@ -207,8 +181,23 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
           <label class="f">樓層<input id="f-floor" list="d-floor" autocomplete="off"></label>
           <label class="f">次承商<input id="f-sub" list="d-sub" autocomplete="off"></label>
         </div>
-        <label class="f">缺失描述<textarea id="f-content" rows="3"></textarea></label>
-        <div style="margin-top:10px"><label class="f">對應罰則</label><div id="penbox"></div></div>
+        <label class="f">缺失描述<textarea id="f-content" rows="4" placeholder="可打字或按下方語音，口語也沒關係&#10;例：消防電拉設 沒設警示圈圍 下面沒人顧 已經叫他停工 請工安小陳改善"></textarea></label>
+      </div>
+      <div class="tbx hide">
+        <div class="g2">
+          <label class="f">日期<input id="t-date" inputmode="numeric"></label>
+          <label class="f">主承商<input id="t-main" list="d-main" autocomplete="off"></label>
+        </div>
+        <label class="f">宣導事項（一行一項）<textarea id="t-items" rows="5" placeholder="可打字或按下方語音，口語也沒關係&#10;例：動火下面不要有易燃物 防火毯要蓋好&#10;砂輪機把手不能拆 要拆先找管理職"></textarea></label>
+      </div>
+      <div class="btns">
+        <button class="btn mic hide" id="mic" type="button">🎙 語音</button>
+        <button class="btn pri" id="ai" type="button" style="flex:2">整理成巡檢紀錄</button>
+        <button class="btn" id="clr" type="button" style="flex:none;padding:10px 14px">清空</button>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="ins">
+        <div style="margin-top:6px"><label class="f">對應罰則</label><div id="penbox"></div></div>
         <div style="margin-top:10px" id="riskBox"><label class="f">風險等級</label>
           <div class="sevs" id="sevs">
             <button type="button" data-v="輕度">輕度</button><button type="button" data-v="中度">中度</button>
@@ -216,14 +205,23 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
           </div>
         </div>
       </div>
-      <div id="tbxOnly" class="hide">
-        <div class="g2">
-          <label class="f">日期<input id="t-date" inputmode="numeric"></label>
-          <label class="f">主承商<input id="t-main" list="d-main" autocomplete="off"></label>
-        </div>
-        <label class="f">宣導事項（一行一項）<textarea id="t-items" rows="5"></textarea></label>
-      </div>
       <datalist id="d-site"></datalist><datalist id="d-main"></datalist><datalist id="d-sub"></datalist><datalist id="d-bldg"></datalist><datalist id="d-floor"></datalist>
+    </div>
+
+    <div class="card">
+      <h2>預覽
+        <span class="toggles">
+          <button class="tg" id="tgSite" type="button">顯示廠區</button>
+          <button class="tg ins" id="tgRisk" type="button">風險等級</button>
+          <button class="tg ins" id="tgPen" type="button">附罰則</button>
+          <button class="tg tbx hide" id="tgNum" type="button">編號</button>
+        </span>
+      </h2>
+      <div class="preview" id="pv"></div>
+      <div class="btns">
+        <button class="btn" id="add" type="button">加入清單</button>
+        <button class="btn pri" id="copy1" type="button" style="flex:2">複製這則</button>
+      </div>
     </div>
   </section>
 
@@ -319,18 +317,25 @@ $('f-site').addEventListener('input',()=>{render();save()});
 $('f-site').addEventListener('change',()=>{$('f-site').value=$('f-site').value.toUpperCase().replace(/\s+/g,'');render();save()});
 
 /* ---------- 狀態 ---------- */
-let mode='ins',tab='ins',sev='中度',penI=-1,showSite=false,showPen=false,showRisk=false,numOn=false,list=[],raws={ins:'',tbx:''};
+let mode='ins',tab='ins',sev='中度',penI=-1,showSite=false,showPen=false,showRisk=false,numOn=false,list=[];
+const rawEl=()=>mode==='ins'?$('f-content'):$('t-items');
 function setSev(v){sev=v;document.querySelectorAll('#sevs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 $('sevs').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSev(sev===b.dataset.v?'':b.dataset.v);render();save()};
-function syncTg(){$('tgRisk').classList.toggle('on',showRisk);$('riskBox').classList.toggle('hide',!showRisk);$('tgSite').classList.toggle('on',showSite);$('tgPen').classList.toggle('on',showPen);$('tgNum').classList.toggle('on',numOn)}
+function syncTg(){$('tgRisk').classList.toggle('on',showRisk);$('riskBox').classList.toggle('hide',!showRisk||mode!=='ins');$('tgSite').classList.toggle('on',showSite);$('tgPen').classList.toggle('on',showPen);$('tgNum').classList.toggle('on',numOn)}
 $('tgSite').onclick=()=>{showSite=!showSite;syncTg();render();save()};
 $('tgRisk').onclick=()=>{showRisk=!showRisk;if(showRisk&&!sev)setSev(penI>=0?DATA[penI].sev:'中度');syncTg();render();save()};
 $('tgPen').onclick=()=>{showPen=!showPen;syncTg();render();save()};
 $('tgNum').onclick=()=>{numOn=!numOn;syncTg();render();save()};
 
+let sugg=[];
 function drawPen(){
   const b=$('penbox');
-  if(penI<0){b.innerHTML=`<button type="button" class="penempty" id="penPick">整理時自動比對，或點這裡到罰則挑選</button>`;$('penPick').onclick=()=>setTab('pen');return}
+  if(penI<0){
+    if(sugg.length){b.innerHTML=`<div style="font-size:12px;color:var(--sub);margin:4px 0 2px">可能對應的罰則，點選即帶入：</div><div class="tbl" style="box-shadow:none;background:var(--field)">${sugg.map(i=>{const d=DATA[i];return `<div class="prow" data-s="${d.i}"><span class="c">${esc(d.code)}</span><span class="r">${esc(d.reason)}</span><span class="p">${esc(d.pen)}</span><span class="v sev ${esc(d.sev)}">${esc(d.sev)}</span></div>`}).join('')}</div>
+        <button type="button" class="penempty" id="penPick" style="margin-top:6px">都不是，到罰則查詢挑選</button>`;
+      b.querySelectorAll('[data-s]').forEach(r=>r.onclick=()=>{setPen(+r.dataset.s,true);save();toast('已帶入 '+DATA[+r.dataset.s].code)})}
+    else b.innerHTML=`<button type="button" class="penempty" id="penPick">整理後會列出可能的罰則，或點這裡到罰則挑選</button>`;
+    $('penPick').onclick=()=>setTab('pen');return}
   const d=DATA[penI];
   b.innerHTML=`<div class="pen" style="margin-top:4px"><div class="meta"><span class="code">${esc(d.code)}</span><span class="sev ${esc(d.sev)}">${esc(d.sev)}</span><span>${esc(d.cat)}</span></div>
     <div>${esc(d.reason)}</div><small>罰則：${esc(d.pen)}</small>
@@ -353,26 +358,24 @@ function build(){
   return [g('t-date'),showSite?fab:'',ph,g('t-main')].filter(Boolean).join(' ')+'\n'+items.map((s,i)=>(numOn?(i+1)+'. ':'')+s).join('\n')}
 function render(){$('pv').textContent=build()}
 ['f-date','f-main','f-sub','f-bldg','f-floor','f-content','t-date','t-main','t-items'].forEach(id=>$(id).addEventListener('input',()=>{render();save()}));
-$('raw').addEventListener('input',()=>{raws[mode]=$('raw').value;save()});
 
 /* ---------- 暫存（本機＋雲端，跨裝置） ---------- */
 const LK='gt-insp-v2';
 const FIELDS=['f-date','f-main','f-sub','f-bldg','f-floor','f-content','t-date','t-main','t-items'];
 function snapshot(){const f={};FIELDS.forEach(id=>f[id]=$(id).value);
-  return{v:2,savedAt:Date.now(),site:$('f-site').value,showSite,showPen,showRisk,numOn,list,raws,f,sev,pen:penI}}
+  return{v:2,savedAt:Date.now(),site:$('f-site').value,showSite,showPen,showRisk,numOn,list,f,sev,pen:penI}}
 function restore(s){
   if(!s||typeof s!=='object')return;
   const sameDay=s.savedAt&&new Date(s.savedAt).toDateString()===new Date().toDateString();
   if(typeof s.site==='string')setSite(s.site);
   showSite=!!s.showSite;showPen=!!s.showPen;showRisk=!!s.showRisk;numOn=!!s.numOn;syncTg();
   list=Array.isArray(s.list)?s.list.filter(x=>x&&typeof x.t==='string'):[];
-  raws={ins:String(s.raws&&s.raws.ins||''),tbx:String(s.raws&&s.raws.tbx||'')};
   const f=s.f||{};FIELDS.forEach(id=>{if(typeof f[id]==='string')$(id).value=f[id]});
   if(!sameDay||!$('f-date').value)$('f-date').value=today();
   if(!sameDay||!$('t-date').value)$('t-date').value=today();
   setSev(SEVS.includes(s.sev)||s.sev===''?s.sev:'中度');
   penI=Number.isInteger(s.pen)&&DATA[s.pen]?s.pen:-1;drawPen();
-  $('raw').value=raws[mode];refreshLists();render();drawList()}
+  refreshLists();render();drawList()}
 let local=null;try{local=JSON.parse(localStorage.getItem(LK))}catch(e){}
 let db=null,docRef=null,dbT=null,dbBusy=false,dbDirty=false,lastSaved=0;
 function save(){
@@ -389,14 +392,12 @@ function showSaved(){if(!lastSaved){$('saved').textContent='';return}
 addEventListener('pagehide',()=>{if(docRef&&dbDirty)flush()});
 
 /* ---------- 分頁 ---------- */
-const PH={ins:'口述或輸入缺失內容\n例：P4 CUP L10 漢唐威爾森，灑水頭裝設，有人踩消防管走來走去，沒有合格上下設備，已經叫他停工，請工安重新宣導',
-  tbx:'口述或輸入工具箱宣導內容\n例：大三億，動火下面不要有易燃物，防火毯要蓋好；砂輪機把手不能拆，要拆先找管理職並報安管中心'};
 function setTab(t){
   tab=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('vRec').classList.toggle('hide',t==='pen'||t==='list');$('vPen').classList.toggle('hide',t!=='pen');$('vList').classList.toggle('hide',t!=='list');
-  if(t==='ins'||t==='tbx'){mode=t;$('insOnly').classList.toggle('hide',t!=='ins');$('tbxOnly').classList.toggle('hide',t!=='tbx');
-    $('tgPen').classList.toggle('hide',t!=='ins');$('tgRisk').classList.toggle('hide',t!=='ins');$('tgNum').classList.toggle('hide',t!=='tbx');
-    $('raw').placeholder=PH[t];$('raw').value=raws[t];$('msg').textContent='';render()}
+  if(t==='ins'||t==='tbx'){mode=t;document.querySelectorAll('#vRec .ins').forEach(e=>e.classList.toggle('hide',t!=='ins'));
+    document.querySelectorAll('#vRec .tbx').forEach(e=>e.classList.toggle('hide',t!=='tbx'));
+    $('msg').textContent='';syncTg();render()}
   if(t==='pen')penRender();if(t==='list'){drawList();showSaved()}
   scrollTo(0,0)}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
@@ -415,10 +416,22 @@ async function askClaude(prompt){
   const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a<0||b<a)throw new Error('bad');
   return JSON.parse(txt.slice(a,b+1))}
 function bigrams(s){const c=s.replace(/[^一-鿿]/g,'');const o=new Set();for(let i=0;i<c.length-1;i++)o.add(c.slice(i,i+2));return o}
-function candidates(text,n){
-  const bg=bigrams(text);if(!bg.size)return [];
-  return DATA.map(d=>{let s=0;for(const b of bg)if(d.reason.includes(b))s+=1;if(d.type==='一般巡檢')s+=.3;return[s,d]})
-    .filter(x=>x[0]>=1).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
+const KEYS=['安全帶','安全帽','安全母索','上下設備','監火','防火毯','滅火器','吊掛','開口','護欄','施工架','局限','堆高機','高空工作車','洞洞板','警示','圈圍','防墜','動火','電銲','砂輪機','漏電','接地','電盤','氣體','天花板','鋼索','吊帶','指揮','合梯','A字梯','拉梯','梯','化學品','有機溶劑','消防','護罩','爬梯','攀爬','踩踏','管制','安全網','重架','模板','開挖'];
+let IDF=null;
+function grams(s,n){const c=s.replace(/[^一-鿿]/g,'');const o=new Set();for(let i=0;i+n<=c.length;i++)o.add(c.slice(i,i+n));return o}
+function idf(){if(IDF)return IDF;const df={};for(const d of DATA)for(const g of new Set([...grams(d.reason,2),...grams(d.reason,3)]))df[g]=(df[g]||0)+1;
+  IDF={};for(const g in df)IDF[g]=Math.log(DATA.length/df[g]);return IDF}
+function penText(s){return s.split(/[，,]?(已立即|現場立即|立即要求|並通知|已通知|通知工安)/)[0]}
+function scored(text){
+  const q=penText(text),W=idf(),g2=grams(q,2),g3=grams(q,3);if(!g2.size)return [];
+  const ks=KEYS.filter(k=>q.includes(k));
+  return DATA.map(d=>{let s=0;for(const g of g2)if(W[g]!==undefined&&d.reason.includes(g))s+=W[g];
+      for(const g of g3)if(W[g]!==undefined&&d.reason.includes(g))s+=1.5*W[g];
+      s/=1+d.reason.replace(/[^一-鿿]/g,'').length/80;
+      for(const k of ks)if(d.reason.includes(k))s+=25;
+      if(d.type==='一般巡檢')s*=1.1;return[s,d]})
+    .filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0])}
+function candidates(text,n){return scored(text).slice(0,n).map(x=>x[1])}
 const KNOW=`【專業背景】你熟悉台灣營建工地與半導體廠（TSMC）建廠的作業方式、工地用語，以及職業安全衛生法規：職業安全衛生法、職業安全衛生設施規則、營造安全衛生設施標準（2公尺以上高處作業墜落防護、開口護欄、施工架）、高架作業勞工保護措施標準、起重升降機具安全規則（吊掛、指揮、警戒區）、缺氧症預防規則與局限空間作業、危害性化學品標示及通識規則、動火作業管理、臨時用電與感電防止、上鎖掛牌（LOTO）、承攬管理與協議組織。
 【工地常用詞彙】施工架、移動式施工架、施工架交叉拉桿、A字梯、合梯、拉梯、剪刀式高空工作車（剪刀車）、曲臂式高空工作車、自走車、小蜘蛛、吊籠、全吊車、吊卡車、移動式起重機、吊掛、吊掛手、指揮手、吊鉤防脫舌片、吊帶、鋼索、警示圈圍、警戒區、三角錐、連桿、警示帶、監視人員、背負式安全帶、安全母索、安全網、防墜網、安全欄杆、護欄、開口、洞洞板、上下設備、爬梯、動火作業、監火人員、防火毯、火花防護、滅火器、局限空間、氣體偵測、通風、電銲機、自動電擊防止裝置、漏電斷路器、接地、延長線、臨時盤、電盤開盤、砂輪機、護罩、把手、堆高機、油壓板車、炮車、戰車輪、土車、倒車引導人員、模板支撐、重架、鋼構組配、桶槽、水箱、屋頂作業、消防灑水頭、消防管路、風管、電纜架（Tray）、天花板、OA地板、管道間、柱位（A柱、1柱）、施工許可（PTW）、作業主管、工安、監工、Sponsor、安管中心、承攬商、主承商、次承商、PPE、安全帽、安全眼鏡、SDS。
 【語音辨識常見錯字（依語意判斷後修正）】監試→監視、全圍/圈為→圈圍、施工價→施工架、掉掛/調掛→吊掛、安全袋→安全帶、安全目索→安全母索、河堤/何梯→合梯、動動板→洞洞板、凍火/洞火→動火、防火談→防火毯、露電→漏電、沙輪機→砂輪機、戶欄→護欄、公安→工安、推高機→堆高機、剪刀材→剪刀車、侷限→局限。
@@ -527,7 +540,7 @@ function localTidy(raw,kind){
   if(kind==='ins'&&!o.sub)for(const n of hist('sub'))if(n.length>1&&text.includes(n)&&n!==o.main){o.sub=n;text=text.replace(n,' ');break}
   if(kind==='tbx'){
     let parts=text.split(/[\n；;。]+/).map(s=>s.trim()).filter(Boolean);
-    if(!o.main&&parts.length){const m=/^([一-鿿]{2,5})[，,\s]+(.+)$/.exec(parts[0]);if(m&&parts.length>=1&&!/[不要請沒]/.test(m[1])){o.main=m[1];parts[0]=m[2]}}
+    if(!o.main&&!$('t-main').value.trim()&&parts.length>1){const m=/^([一-鿿]{2,5})[，,\s]+(.+)$/.exec(parts[0]);if(m&&parts.length>=1&&!/[不要請沒]/.test(m[1])){o.main=m[1];parts[0]=m[2]}}
     o.items=parts.map(s=>punct(applyRules(applyRules(s,window.TOOLBOX_RULES,fixes),[['已經','已'],['馬上|立刻','立即']],fixes))).filter(Boolean);
   }else{
     text=text.replace(/(^|\s)([^\s，,]{2,8})\s+(?=[^\s，,]{1,8}作業)/,(m,s,a)=>/[沒未無不有已叫請停]/.test(a)?m:s+a+'、');
@@ -538,11 +551,11 @@ function localTidy(raw,kind){
 
 function runLocal(raw){
   const o=localTidy(raw,mode);
-  if(mode==='ins'){const c=candidates(o.content||raw,1);o.pen=c[0]?c[0].i:-1}
+  if(mode==='ins'){sugg=scored(o.content||raw).slice(0,3).map(x=>x[1].i);o.pen=penI}
   apply(o);return o.fixes||[]}
 $('ai').onclick=async()=>{
-  const raw=$('raw').value.trim();const m=$('msg');m.className='msg';
-  if(!raw){m.textContent='請先說或輸入內容';return}
+  const raw=rawEl().value.trim();const m=$('msg');m.className='msg';
+  if(!raw){m.textContent=mode==='ins'?'請先在缺失描述打字或語音輸入':'請先在宣導事項打字或語音輸入';return}
   if(listening&&dict){try{await dict.stop()}catch(e){}}
   const showLocal=(fx,pre)=>{m.textContent=(pre||'已整理（本機）')+(fx.length?'。修正：'+fx.join('、'):'，確認後即可複製')};
   if(getEngine()!=='claude'||!getKey()){showLocal(runLocal(raw));return}
@@ -553,8 +566,8 @@ $('ai').onclick=async()=>{
   catch(e){const why=e&&e.status===401?'API Key 無效':e&&e.status===429?'使用太頻繁':e&&e.status?'錯誤 '+e.status:'沒有網路';
     showLocal(runLocal(raw),`Claude 無法使用（${why}），已改用本機整理`)}
   finally{$('ai').disabled=false}};
-$('clr').onclick=()=>{$('raw').value='';raws[mode]='';
-  if(mode==='ins'){['f-bldg','f-floor','f-sub','f-main','f-content'].forEach(i=>$(i).value='');$('f-date').value=today();setPen(-1);setSev('中度');showRisk=false;syncTg()}
+$('clr').onclick=()=>{
+  if(mode==='ins'){['f-bldg','f-floor','f-sub','f-main','f-content'].forEach(i=>$(i).value='');$('f-date').value=today();sugg=[];setPen(-1);setSev('中度');showRisk=false;syncTg()}
   else{$('t-main').value='';$('t-items').value='';$('t-date').value=today()}
   refreshLists();render();$('msg').textContent='';save()};
 
@@ -581,8 +594,7 @@ function drawList(){
     r.append(c,x);d.append(w,ta,r);L.appendChild(d)})}
 $('add').onclick=()=>{const t=build();if(!t){toast('還沒有內容');return}
   remember();list.push({t,at:Date.now(),k:mode});drawCount();toast(`已加入清單（共 ${list.length} 則）`);
-  $('raw').value='';raws[mode]='';
-  if(mode==='ins'){$('f-content').value='';setPen(-1);setSev('中度');showRisk=false;syncTg()}else $('t-items').value='';
+  if(mode==='ins'){$('f-content').value='';sugg=[];setPen(-1);setSev('中度');showRisk=false;syncTg()}else $('t-items').value='';
   $('msg').textContent='';render();save()};
 $('copyAll').onclick=async()=>{if(!list.length)return;toast(await copy(list.map(x=>x.t).join('\n\n'))?`已複製 ${list.length} 則`:'複製失敗')};
 function ask(title,sub,yes){$('dlgT').textContent=title;$('dlgS').textContent=sub;$('mask').classList.remove('hide');
@@ -646,12 +658,12 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR){$('mic').classList.remove('hide');}
 $('mic').onclick=()=>{
   if(listening&&dict){dict.stop();return}
-  base=$('raw').value;if(base&&!/\s$/.test(base))base+='\n';
+  const el=rawEl();base=el.value;if(base&&!/\s$/.test(base))base+=(mode==='ins'?' ':'\n');
   dict=new SR();dict.lang='zh-TW';dict.continuous=true;dict.interimResults=true;
   dict.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}
-    if(fin){base+=fin;raws[mode]=base;save()}$('raw').value=base+part};
+    if(fin){base+=fin}el.value=base+part;render();if(fin)save()};
   dict.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')$('msg').textContent='未允許麥克風，可改用手機鍵盤的語音輸入'};
-  dict.onend=()=>{micState(false);$('raw').value=base};
+  dict.onend=()=>{micState(false);el.value=base;render();save()};
   try{dict.start();micState(true)}catch(e){micState(false)}};
 
 /* ---------- 啟動 ---------- */
