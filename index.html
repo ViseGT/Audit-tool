@@ -140,7 +140,7 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
 }
 /* 確認視窗 */
 #mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:end center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
-@media (min-width:760px){#mask{place-items:center}}
+@media (min-width:760px){#mask,#pmask{place-items:center!important}}
 .dlg{background:var(--card);border-radius:18px;padding:18px;width:min(420px,100%)}
 .dlg p{margin:0 0 4px;font-size:17px;font-weight:600}
 .dlg small{color:var(--sub);font-size:14px}
@@ -258,6 +258,13 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
 <div id="mask" class="hide"><div class="dlg" role="dialog" aria-modal="true">
   <p id="dlgT"></p><small id="dlgS"></small>
   <div class="btns" style="margin-top:16px"><button class="btn" id="dlgNo" type="button">取消</button><button class="btn red" id="dlgYes" type="button">確定清除</button></div>
+</div></div>
+<div id="pmask" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:end center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))">
+<div class="dlg" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto">
+  <div class="meta" id="pmMeta"></div>
+  <div id="pmReason" style="font-size:16px;margin:4px 0 10px"></div>
+  <div class="pen"><small style="margin:0 0 2px">罰則</small><b id="pmPen" style="font-weight:600"></b></div>
+  <div class="btns" style="margin-top:14px"><button class="btn" id="pmCopy" type="button" style="flex:none;padding:10px 12px">複製</button><button class="btn" id="pmNo" type="button">取消</button><button class="btn pri" id="pmYes" type="button" style="flex:1.6">帶入巡檢</button></div>
 </div></div>
 <div id="setm" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:center;padding:16px">
 <div class="dlg" role="dialog" aria-modal="true" style="width:min(460px,100%)">
@@ -603,7 +610,7 @@ function penRender(){
   chips.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',ps[b.dataset.key]===(b.dataset.val||null)));
   $('qx').classList.toggle('hide',!ps.q);
   const{res,terms}=penSearch();
-  $('pHint').textContent=`${res.length} / ${DATA.length} 筆　點一下即加到巡檢紀錄`;
+  $('pHint').textContent=`${res.length} / ${DATA.length} 筆　點一下查看，可帶入巡檢`;
   if(!res.length){$('plist').innerHTML=`<div class="empty">找不到符合的罰則，試試較短的關鍵字或取消篩選</div>`;$('more').classList.add('hide');return}
   if(!terms.length){
     const cnt={};res.forEach(d=>{const k=d.type+'|'+d.cat;cnt[k]=(cnt[k]||0)+1});
@@ -614,8 +621,16 @@ function penRender(){
     $('plist').innerHTML=h+'</section></div>';$('more').classList.add('hide');return}
   $('plist').innerHTML='<div class="tbl">'+res.slice(0,ps.shown).map(d=>prow(d,terms)).join('')+'</div>';
   $('more').classList.toggle('hide',res.length<=ps.shown);$('more').textContent=`顯示更多（還有 ${res.length-ps.shown} 筆）`}
-$('plist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;const d=DATA[+r.dataset.i];
-  setPen(d.i,true);save();setTab('ins');toast(`已加到巡檢：${d.code}（${d.sev}）`)});
+let pmD=null;
+function closePm(){$('pmask').classList.add('hide')}
+$('plist').addEventListener('click',e=>{const r=e.target.closest('.prow');if(!r)return;const d=pmD=DATA[+r.dataset.i];
+  $('pmMeta').innerHTML=`<span class="code">${esc(d.code)}</span><span class="sev ${esc(d.sev)}">${esc(d.sev)}</span><span>${esc(d.cat)} · ${esc(d.type)}</span>`;
+  $('pmReason').textContent=d.reason;$('pmPen').textContent=d.pen;
+  $('pmYes').textContent=penI===d.i?'已帶入（回巡檢）':(penI>=0?'取代目前罰則並帶入':'帶入巡檢');
+  $('pmask').classList.remove('hide')});
+$('pmNo').onclick=closePm;$('pmask').onclick=e=>{if(e.target===$('pmask'))closePm()};
+$('pmYes').onclick=()=>{const d=pmD;closePm();setPen(d.i,true);save();setTab('ins');toast(`已帶入巡檢：${d.code}（${d.sev}）`)};
+$('pmCopy').onclick=async()=>{const d=pmD;toast(await copy(`【${d.code}】${d.cat}（${d.sev}）\n違反事由：${d.reason}\n罰則：${d.pen}`)?`已複製 ${d.code}`:'複製失敗')};
 function setHdr(){document.documentElement.style.setProperty('--hdr',document.querySelector('header').offsetHeight+'px')}
 addEventListener('resize',setHdr);setHdr();
 let deb;$('q').addEventListener('input',e=>{clearTimeout(deb);deb=setTimeout(()=>{ps.q=e.target.value;ps.shown=40;penRender()},80)});

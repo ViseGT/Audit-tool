@@ -1,5 +1,5 @@
 // 離線快取：同網域檔案先走網路，失敗時用快取（工地收訊差時仍可開啟）
-const C='insp-v4';
+const C='insp-v5';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','data/penalties.js','data/rules.js','icons/icon-192.png','manifest.webmanifest'])))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
