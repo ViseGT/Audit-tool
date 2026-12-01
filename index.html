@@ -183,6 +183,7 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
       <h2>預覽
         <span class="toggles">
           <button class="tg" id="tgSite" type="button">顯示廠區</button>
+          <button class="tg" id="tgRisk" type="button">風險等級</button>
           <button class="tg" id="tgPen" type="button">附罰則</button>
           <button class="tg hide" id="tgNum" type="button">編號</button>
         </span>
@@ -208,7 +209,7 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
         </div>
         <label class="f">缺失描述<textarea id="f-content" rows="3"></textarea></label>
         <div style="margin-top:10px"><label class="f">對應罰則</label><div id="penbox"></div></div>
-        <div style="margin-top:10px"><label class="f">風險等級</label>
+        <div style="margin-top:10px" id="riskBox"><label class="f">風險等級</label>
           <div class="sevs" id="sevs">
             <button type="button" data-v="輕度">輕度</button><button type="button" data-v="中度">中度</button>
             <button type="button" data-v="重度">重度</button><button type="button" data-v="嚴重">嚴重</button>
@@ -318,11 +319,12 @@ $('f-site').addEventListener('input',()=>{render();save()});
 $('f-site').addEventListener('change',()=>{$('f-site').value=$('f-site').value.toUpperCase().replace(/\s+/g,'');render();save()});
 
 /* ---------- 狀態 ---------- */
-let mode='ins',tab='ins',sev='中度',penI=-1,showSite=false,showPen=false,numOn=false,list=[],raws={ins:'',tbx:''};
+let mode='ins',tab='ins',sev='中度',penI=-1,showSite=false,showPen=false,showRisk=false,numOn=false,list=[],raws={ins:'',tbx:''};
 function setSev(v){sev=v;document.querySelectorAll('#sevs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 $('sevs').onclick=e=>{const b=e.target.closest('button');if(!b)return;setSev(sev===b.dataset.v?'':b.dataset.v);render();save()};
-function syncTg(){$('tgSite').classList.toggle('on',showSite);$('tgPen').classList.toggle('on',showPen);$('tgNum').classList.toggle('on',numOn)}
+function syncTg(){$('tgRisk').classList.toggle('on',showRisk);$('riskBox').classList.toggle('hide',!showRisk);$('tgSite').classList.toggle('on',showSite);$('tgPen').classList.toggle('on',showPen);$('tgNum').classList.toggle('on',numOn)}
 $('tgSite').onclick=()=>{showSite=!showSite;syncTg();render();save()};
+$('tgRisk').onclick=()=>{showRisk=!showRisk;if(showRisk&&!sev)setSev(penI>=0?DATA[penI].sev:'中度');syncTg();render();save()};
 $('tgPen').onclick=()=>{showPen=!showPen;syncTg();render();save()};
 $('tgNum').onclick=()=>{numOn=!numOn;syncTg();render();save()};
 
@@ -341,7 +343,7 @@ function build(){
   const g=id=>$(id).value.trim();const[fab,ph]=splitSite($('f-site').value);
   if(mode==='ins'){
     let body=g('f-content').replace(/[。，,\s]+$/,'');if(!body)return '';
-    if(sev)body+=`，風險等級(${sev})`;
+    if(showRisk&&sev)body+=`，風險等級(${sev})`;
     const con=[g('f-main'),g('f-sub')].filter(Boolean).join('/');
     let t=[g('f-date'),showSite?fab:'',ph,g('f-bldg'),g('f-floor'),con].filter(Boolean).join(' ')+'\n'+body;
     if(showPen&&penI>=0){const d=DATA[penI];t+=`\n違反項次：${d.code}，罰則：${d.pen}`}
@@ -357,12 +359,12 @@ $('raw').addEventListener('input',()=>{raws[mode]=$('raw').value;save()});
 const LK='gt-insp-v2';
 const FIELDS=['f-date','f-main','f-sub','f-bldg','f-floor','f-content','t-date','t-main','t-items'];
 function snapshot(){const f={};FIELDS.forEach(id=>f[id]=$(id).value);
-  return{v:2,savedAt:Date.now(),site:$('f-site').value,showSite,showPen,numOn,list,raws,f,sev,pen:penI}}
+  return{v:2,savedAt:Date.now(),site:$('f-site').value,showSite,showPen,showRisk,numOn,list,raws,f,sev,pen:penI}}
 function restore(s){
   if(!s||typeof s!=='object')return;
   const sameDay=s.savedAt&&new Date(s.savedAt).toDateString()===new Date().toDateString();
   if(typeof s.site==='string')setSite(s.site);
-  showSite=!!s.showSite;showPen=!!s.showPen;numOn=!!s.numOn;syncTg();
+  showSite=!!s.showSite;showPen=!!s.showPen;showRisk=!!s.showRisk;numOn=!!s.numOn;syncTg();
   list=Array.isArray(s.list)?s.list.filter(x=>x&&typeof x.t==='string'):[];
   raws={ins:String(s.raws&&s.raws.ins||''),tbx:String(s.raws&&s.raws.tbx||'')};
   const f=s.f||{};FIELDS.forEach(id=>{if(typeof f[id]==='string')$(id).value=f[id]});
@@ -393,7 +395,7 @@ function setTab(t){
   tab=t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   $('vRec').classList.toggle('hide',t==='pen'||t==='list');$('vPen').classList.toggle('hide',t!=='pen');$('vList').classList.toggle('hide',t!=='list');
   if(t==='ins'||t==='tbx'){mode=t;$('insOnly').classList.toggle('hide',t!=='ins');$('tbxOnly').classList.toggle('hide',t!=='tbx');
-    $('tgPen').classList.toggle('hide',t!=='ins');$('tgNum').classList.toggle('hide',t!=='tbx');
+    $('tgPen').classList.toggle('hide',t!=='ins');$('tgRisk').classList.toggle('hide',t!=='ins');$('tgNum').classList.toggle('hide',t!=='tbx');
     $('raw').placeholder=PH[t];$('raw').value=raws[t];$('msg').textContent='';render()}
   if(t==='pen')penRender();if(t==='list'){drawList();showSaved()}
   scrollTo(0,0)}
@@ -474,7 +476,7 @@ function apply(o){
     ['bldg','floor','sub'].forEach(k=>{if(str(o[k]))$('f-'+k).value=str(o[k])});
     if(str(o.content))$('f-content').value=str(o.content);
     const pi=Number(o.pen);setPen(Number.isInteger(pi)&&DATA[pi]?pi:-1,true);
-    if(SEVS.includes(str(o.risk)))setSev(str(o.risk));
+    if(SEVS.includes(str(o.risk))){setSev(str(o.risk));showRisk=true;syncTg()}
   }else if(Array.isArray(o.items))$('t-items').value=o.items.map(String).join('\n');
   refreshLists();render();save()}
 /* ---------- 本機整理（不需 API） ---------- */
@@ -552,7 +554,7 @@ $('ai').onclick=async()=>{
     showLocal(runLocal(raw),`Claude 無法使用（${why}），已改用本機整理`)}
   finally{$('ai').disabled=false}};
 $('clr').onclick=()=>{$('raw').value='';raws[mode]='';
-  if(mode==='ins'){['f-bldg','f-floor','f-sub','f-main','f-content'].forEach(i=>$(i).value='');$('f-date').value=today();setPen(-1);setSev('中度')}
+  if(mode==='ins'){['f-bldg','f-floor','f-sub','f-main','f-content'].forEach(i=>$(i).value='');$('f-date').value=today();setPen(-1);setSev('中度');showRisk=false;syncTg()}
   else{$('t-main').value='';$('t-items').value='';$('t-date').value=today()}
   refreshLists();render();$('msg').textContent='';save()};
 
@@ -580,7 +582,7 @@ function drawList(){
 $('add').onclick=()=>{const t=build();if(!t){toast('還沒有內容');return}
   remember();list.push({t,at:Date.now(),k:mode});drawCount();toast(`已加入清單（共 ${list.length} 則）`);
   $('raw').value='';raws[mode]='';
-  if(mode==='ins'){$('f-content').value='';setPen(-1);setSev('中度')}else $('t-items').value='';
+  if(mode==='ins'){$('f-content').value='';setPen(-1);setSev('中度');showRisk=false;syncTg()}else $('t-items').value='';
   $('msg').textContent='';render();save()};
 $('copyAll').onclick=async()=>{if(!list.length)return;toast(await copy(list.map(x=>x.t).join('\n\n'))?`已複製 ${list.length} 則`:'複製失敗')};
 function ask(title,sub,yes){$('dlgT').textContent=title;$('dlgS').textContent=sub;$('mask').classList.remove('hide');
