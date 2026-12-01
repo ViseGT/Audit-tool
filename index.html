@@ -248,17 +248,22 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
 </div></div>
 <div id="setm" class="hide" style="position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:grid;place-items:center;padding:16px">
 <div class="dlg" role="dialog" aria-modal="true" style="width:min(460px,100%)">
-  <p>設定</p><small>「整理成巡檢紀錄」需要 Anthropic API Key。Key 只存在這台裝置的瀏覽器，不會上傳到 GitHub。</small>
-  <label class="f" style="margin-top:12px">Anthropic API Key<input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
+  <p>設定</p>
+  <label class="f" style="margin-top:12px">整理方式<select id="s-engine">
+    <option value="local">本機整理（免費、離線）</option>
+    <option value="claude">Claude AI（需 API Key）</option></select></label>
+  <div id="s-claude"><small style="display:block;margin-top:10px">選 Claude AI 時需要 Anthropic API Key，只存在這台裝置的瀏覽器，不會上傳到 GitHub。沒有網路時會自動改用本機整理。</small>
+  <label class="f" style="margin-top:10px">Anthropic API Key<input id="s-key" type="password" autocomplete="off" placeholder="sk-ant-..."></label>
   <label class="f" style="margin-top:10px">模型<select id="s-model">
     <option value="claude-sonnet-5-5">Claude Sonnet 5.5（建議）</option>
     <option value="claude-haiku-5-5">Claude Haiku 5.5（較快較便宜）</option>
-    <option value="claude-opus-5-5">Claude Opus 5.5（最準、較慢）</option></select></label>
+    <option value="claude-opus-5-5">Claude Opus 5.5（最準、較慢）</option></select></label></div>
   <div class="btns" style="margin-top:16px"><button class="btn" id="s-no" type="button">取消</button><button class="btn pri" id="s-ok" type="button">儲存</button></div>
 </div></div>
 <div id="toast"></div>
 
 <script src="data/penalties.js"></script>
+<script src="data/rules.js"></script>
 <script>
 {
 const RAW=window.PENALTIES||[];
@@ -377,6 +382,7 @@ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTab(b.dataset.
 /* ---------- Claude 整理 ---------- */
 let dict=null,listening=false;
 const getKey=()=>{try{return localStorage.getItem('gt-api-key')||''}catch(e){return ''}};
+const getEngine=()=>{try{return localStorage.getItem('gt-engine')||'local'}catch(e){return 'local'}};
 const getModel=()=>{try{return localStorage.getItem('gt-api-model')||'claude-sonnet-5-5'}catch(e){return 'claude-sonnet-5-5'}};
 async function askClaude(prompt){
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':getKey(),
@@ -451,20 +457,79 @@ function apply(o){
     if(SEVS.includes(str(o.risk)))setSev(str(o.risk));
   }else if(Array.isArray(o.items))$('t-items').value=o.items.map(String).join('\n');
   refreshLists();render();save()}
-function fallback(raw){
-  if(mode==='ins'){$('f-content').value=raw;const c=candidates(raw,1);if(c[0])setPen(c[0].i,true)}
-  else $('t-items').value=raw.split(/[\n；;]/).map(s=>s.trim()).filter(Boolean).join('\n');
-  render();save()}
+/* ---------- 本機整理（不需 API） ---------- */
+const BLDGS=['FAB','CUP','BSGS','OFFICE','HPM','WWT','GIS','TANKYARD','SUB','PCW','UPW','OS','MR','AB','LAB'];
+function rx(s){try{return new RegExp(s,'g')}catch(e){return null}}
+function applyRules(text,rules,fixes,plain){
+  for(const[a,b]of rules||[]){
+    if(plain){if(text.includes(a)){text=text.split(a).join(b);fixes.push(a+'→'+b)}continue}
+    const r=rx(a);if(!r)continue;
+    text=text.replace(r,(...m)=>{const src=m[0];const out=b.replace(/\$(\d)/g,(_,n)=>m[+n]||'');if(src!==out&&src.trim())fixes.push(src+'→'+(out||'（刪除）'));return out})}
+  return text}
+function punct(s){
+  return s.replace(/[\r\n]+/g,'，').replace(/[,;；、]\s*(?=[^一-鿿]|$)/g,'，').replace(/[,;；]/g,'，')
+    .replace(/(?<=[一-鿿）)])\s+(?=[一-鿿A-Za-z（(])|(?<=[A-Za-z0-9])(?<!Sponsor)\s+(?=[一-鿿])/g,'，')
+    .replace(/\s*，\s*/g,'，').replace(/，{2,}/g,'，').replace(/^[，。\s]+|[，。\s]+$/g,'').replace(/。(?=.)/g,'，')}
+function floorOf(t){
+  let m=/^(LB\d|L\d{2}|RF|R\d)$/i.exec(t);if(m)return m[1].toUpperCase();
+  m=/^B(\d)$/i.exec(t);if(m)return 'LB'+m[1];
+  m=/^(地下)?(\d{1,2})(樓|F)$/i.exec(t);if(m)return m[1]?'LB'+m[2]:(+m[2]<10?'L'+m[2]+'0':'L'+m[2]);
+  m=/^B(\d)F$/i.exec(t);if(m)return 'LB'+m[1];
+  return ''}
+function localTidy(raw,kind){
+  const fixes=[];const o={date:'',site:'',bldg:'',floor:'',main:'',sub:'',content:'',risk:'',items:[]};
+  let text=applyRules(raw.trim(),window.TYPO_RULES,fixes,true);
+  // 風險等級
+  text=text.replace(/(風險)?(等級)?(是|為|：|:)?\s*(輕度|中度|重度|嚴重)(風險)?/,(m,a,b,c,lv)=>{o.risk=lv;return ''});
+  // 日期
+  text=text.replace(/(^|\s)(\d{1,2})\s*[\/月]\s*(\d{1,2})日?(?=\s|$|[，,])/,(m,s,a,b)=>{o.date=String(a).padStart(2,'0')+'/'+String(b).padStart(2,'0');return s});
+  // 廠區
+  text=text.replace(/(^|[^A-Za-z0-9])([A-Za-z]{1,3}\d{1,2})\s*(P\d{1,2}[A-Za-z]?)(?![A-Za-z0-9])/,(m,s,a,b)=>{o.site=(a+b).toUpperCase();return s+' '});
+  if(!o.site)text=text.replace(/(^|[^A-Za-z0-9])(P\d{1,2})(?![A-Za-z0-9])/i,(m,s,p)=>{const pre=splitSite($('f-site').value)[0];if(pre){o.site=pre+p.toUpperCase()}return s+' '});
+  const hist=k=>(HIST[k]||[]).slice().sort((a,b)=>b.length-a.length);
+  // 開頭的表頭詞：棟別、樓層、主承商/次承商（巡檢）
+  if(kind==='ins'){let toks=text.trim().split(/\s+/);const head=[];
+  while(toks.length>1){
+    const t=toks[0].replace(/[，,]$/,'');let used=false;
+    const f=floorOf(t);if(f&&!o.floor){o.floor=f;used=true}
+    else if(!o.bldg&&(BLDGS.includes(t.toUpperCase())||hist('bldg').includes(t))){o.bldg=BLDGS.includes(t.toUpperCase())?t.toUpperCase():t;used=true}
+    else if(/^[A-Za-z]{2,6}棟$/.test(t)&&!o.bldg){o.bldg=t.replace('棟','').toUpperCase();used=true}
+    else if(/^[一-鿿]{2,5}[\/／][一-鿿]{2,6}$/.test(t)&&!o.main){[o.main,o.sub]=t.split(/[\/／]/);used=true}
+    if(!used)break;head.push(toks.shift())}
+  if(kind==='ins'&&head.length&&!o.main){
+    const isName=t=>/^[一-鿿A-Za-z]{2,5}$/.test(t)&&!/[沒未無有在的]/.test(t);
+    if(toks.length>2&&isName(toks[0])){o.main=toks.shift();if(toks.length>2&&isName(toks[0])&&toks[0].length<=4)o.sub=toks.shift()}}
+  text=toks.join(' ')}
+  // 用過的承商名稱
+  if(!o.main)for(const n of hist('main'))if(n.length>1&&text.includes(n)){o.main=n;text=text.replace(n,' ');break}
+  if(kind==='ins'&&!o.sub)for(const n of hist('sub'))if(n.length>1&&text.includes(n)&&n!==o.main){o.sub=n;text=text.replace(n,' ');break}
+  if(kind==='tbx'){
+    let parts=text.split(/[\n；;。]+/).map(s=>s.trim()).filter(Boolean);
+    if(!o.main&&parts.length){const m=/^([一-鿿]{2,5})[，,\s]+(.+)$/.exec(parts[0]);if(m&&parts.length>=1&&!/[不要請沒]/.test(m[1])){o.main=m[1];parts[0]=m[2]}}
+    o.items=parts.map(s=>punct(applyRules(applyRules(s,window.TOOLBOX_RULES,fixes),[['已經','已'],['馬上|立刻','立即']],fixes))).filter(Boolean);
+  }else{
+    text=text.replace(/(^|\s)([^\s，,]{2,8})\s+(?=[^\s，,]{1,8}作業)/,(m,s,a)=>/[沒未無不有已叫請停]/.test(a)?m:s+a+'、');
+    text=applyRules(text,window.PHRASE_RULES,fixes);
+    o.content=punct(text).replace(/^(人員違規)/,'作業$1').replace(/，(已立即要求暫停作業)，已立即要求暫停作業/,'，$1');
+  }
+  o.fixes=[...new Set(fixes)].slice(0,10);return o}
+
+function runLocal(raw){
+  const o=localTidy(raw,mode);
+  if(mode==='ins'){const c=candidates(o.content||raw,1);o.pen=c[0]?c[0].i:-1}
+  apply(o);return o.fixes||[]}
 $('ai').onclick=async()=>{
   const raw=$('raw').value.trim();const m=$('msg');m.className='msg';
   if(!raw){m.textContent='請先說或輸入內容';return}
   if(listening&&dict){try{await dict.stop()}catch(e){}}
-  if(!getKey()){fallback(raw);m.textContent='尚未設定 API Key（右上角 ⚙︎），已直接帶入原文';return}
+  const showLocal=(fx,pre)=>{m.textContent=(pre||'已整理（本機）')+(fx.length?'。修正：'+fx.join('、'):'，確認後即可複製')};
+  if(getEngine()!=='claude'||!getKey()){showLocal(runLocal(raw));return}
   $('ai').disabled=true;m.textContent='整理中…';
   try{const o=await askClaude(mode==='ins'?insPrompt(raw):tbxPrompt(raw));apply(o);
     const fx=Array.isArray(o.fixes)?o.fixes.filter(x=>typeof x==='string'&&x.trim()).slice(0,8):[];
     m.textContent=fx.length?'已整理。修正用詞：'+fx.join('、'):'已整理，確認後即可複製'}
-  catch(e){m.className='msg err';m.textContent=e&&e.status===401?'API Key 無效，請到 ⚙︎ 重新設定':e&&e.status===429?'使用太頻繁，請稍後再試':e&&e.status?`整理失敗（錯誤 ${e.status}），請再試一次`:'整理失敗，請檢查網路後再試'}
+  catch(e){const why=e&&e.status===401?'API Key 無效':e&&e.status===429?'使用太頻繁':e&&e.status?'錯誤 '+e.status:'沒有網路';
+    showLocal(runLocal(raw),`Claude 無法使用（${why}），已改用本機整理`)}
   finally{$('ai').disabled=false}};
 $('clr').onclick=()=>{$('raw').value='';raws[mode]='';
   if(mode==='ins'){['f-bldg','f-floor','f-sub','f-main','f-content'].forEach(i=>$(i).value='');$('f-date').value=today();setPen(-1);setSev('中度')}
@@ -558,9 +623,10 @@ refreshLists();
 $('f-date').value=today();$('t-date').value=today();setSev('中度');syncTg();drawPen();
 if(local)restore(local);else{render();drawList()}
 setTab('ins');
-$('gear').onclick=()=>{$('s-key').value=getKey();$('s-model').value=getModel();$('setm').classList.remove('hide')};
+const syncEng=()=>$('s-claude').classList.toggle('hide',$('s-engine').value!=='claude');$('s-engine').onchange=syncEng;
+$('gear').onclick=()=>{$('s-engine').value=getEngine();$('s-key').value=getKey();$('s-model').value=getModel();syncEng();$('setm').classList.remove('hide')};
 $('s-no').onclick=()=>$('setm').classList.add('hide');
-$('s-ok').onclick=()=>{try{localStorage.setItem('gt-api-key',$('s-key').value.trim());localStorage.setItem('gt-api-model',$('s-model').value)}catch(e){}
+$('s-ok').onclick=()=>{try{localStorage.setItem('gt-api-key',$('s-key').value.trim());localStorage.setItem('gt-api-model',$('s-model').value);localStorage.setItem('gt-engine',$('s-engine').value)}catch(e){}
   $('setm').classList.add('hide');toast('設定已儲存')};
 if(!DATA.length)toast('罰則資料讀取失敗，請確認 data 資料夾已上傳');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
