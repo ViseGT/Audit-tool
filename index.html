@@ -144,8 +144,7 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
   <div class="top">
     <div style="display:flex;align-items:center;gap:8px"><img src="icons/icon-192.png" alt="" style="width:30px;height:30px;border-radius:8px"><h1>巡檢紀錄</h1><button id="gear" type="button" aria-label="設定" style="border:0;background:transparent;color:var(--sub);font-size:19px;cursor:pointer;padding:4px 6px;min-height:36px">⚙︎</button></div>
     <div class="site">
-      <select id="f-grp" aria-label="廠區上級"></select>
-      <select id="f-site" aria-label="廠區"></select>
+      <input id="f-site" list="d-site" autocomplete="off" placeholder="廠區 如F22P4" aria-label="廠區" style="width:132px;min-height:34px;margin:0;padding:4px 12px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card);text-transform:uppercase">
     </div>
   </div>
   <div class="dtabs" id="dtabs">
@@ -210,7 +209,7 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
         </div>
         <label class="f">宣導事項（一行一項）<textarea id="t-items" rows="5"></textarea></label>
       </div>
-      <datalist id="d-main"></datalist><datalist id="d-sub"></datalist><datalist id="d-bldg"></datalist><datalist id="d-floor"></datalist>
+      <datalist id="d-site"></datalist><datalist id="d-main"></datalist><datalist id="d-sub"></datalist><datalist id="d-bldg"></datalist><datalist id="d-floor"></datalist>
     </div>
   </section>
 
@@ -259,11 +258,9 @@ mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
 </div></div>
 <div id="toast"></div>
 
-<script src="data/sites.js"></script>
 <script src="data/penalties.js"></script>
 <script>
 {
-const SITES=window.SITES||{};
 const RAW=window.PENALTIES||[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -278,24 +275,22 @@ const DATA=RAW.map((r,i)=>({i,type:r[0],cat:r[1],code:r[3],reason:r[4],pen:r[5],
   hay:norm([r[3],r[1],r[4],r[5],r[6],r[0]].join(' ')),nr:norm(r[4]),nc:norm(r[1]),np:norm(r[5])}));
 
 /* ---------- 廠區資料 ---------- */
-const SITE_OF={};for(const g in SITES)for(const s in SITES[g])SITE_OF[s]=g;
 const floorKey=f=>{const m=/^L?B(\d+)/i.exec(f);if(m)return -Number(m[1]);const n=/^L?(\d+)/i.exec(f);if(n)return Number(n[1]);return /RF|R\d/i.test(f)?999:500};
-function splitSite(code){const m=/^([A-Z]+\d*?)(P\d+[A-Z]?)$/.exec(code||'');return m?[m[1],m[2]]:[code||'','']}
-const curSite=()=>{const g=$('f-grp').value,s=$('f-site').value;return SITES[g]&&SITES[g][s]||null};
+function splitSite(code){code=(code||'').toUpperCase().replace(/\s+/g,'');const m=/^([A-Z]+\d*?)(P\d+[A-Z]?)$/.exec(code);return m?[m[1],m[2]]:[code,'']}
 function fill(dl,arr){dl.innerHTML=(arr||[]).map(v=>`<option value="${esc(v)}">`).join('')}
-$('f-grp').innerHTML=Object.keys(SITES).map(g=>`<option>${esc(g)}</option>`).join('');
-function fillSite(){const g=$('f-grp').value;$('f-site').innerHTML=Object.keys(SITES[g]||{}).map(s=>`<option>${esc(s)}</option>`).join('')}
-function refreshLists(){
-  const s=curSite();if(!s)return;
-  fill($('d-main'),s.m);
-  fill($('d-sub'),s.s[$('f-main').value.trim()]||[...new Set(Object.values(s.s).flat())]);
-  fill($('d-bldg'),s.b);
-  const fl=s.f[$('f-bldg').value.trim()]||[...new Set(Object.values(s.f).flat())];
-  fill($('d-floor'),[...fl].sort((a,c)=>floorKey(a)-floorKey(c)))}
-function setSite(code){const g=SITE_OF[code];if(!g)return false;$('f-grp').value=g;fillSite();$('f-site').value=code;refreshLists();return true}
-$('f-grp').onchange=()=>{fillSite();refreshLists();render();save()};
-$('f-site').onchange=()=>{refreshLists();render();save()};
-$('f-main').addEventListener('input',refreshLists);$('f-bldg').addEventListener('input',refreshLists);
+/* 自己輸入過的值會留下來當下拉提示 */
+const HK='gt-insp-hist';let HIST={};try{HIST=JSON.parse(localStorage.getItem(HK))||{}}catch(e){}
+function remember(){
+  const put=(k,v)=>{v=(v||'').trim();if(!v)return;const a=(HIST[k]||[]).filter(x=>x!==v);a.unshift(v);HIST[k]=a.slice(0,40)};
+  put('site',$('f-site').value.toUpperCase());
+  if(mode==='ins'){put('main',$('f-main').value);put('sub',$('f-sub').value);put('bldg',$('f-bldg').value);put('floor',$('f-floor').value)}
+  else put('main',$('t-main').value);
+  try{localStorage.setItem(HK,JSON.stringify(HIST))}catch(e){}refreshLists()}
+function refreshLists(){fill($('d-site'),HIST.site);fill($('d-main'),HIST.main);fill($('d-sub'),HIST.sub);fill($('d-bldg'),HIST.bldg);
+  fill($('d-floor'),[...(HIST.floor||[])].sort((a,c)=>floorKey(a)-floorKey(c)))}
+function setSite(code){code=(code||'').toUpperCase().replace(/\s+/g,'');if(!code)return false;$('f-site').value=code;return true}
+$('f-site').addEventListener('input',()=>{render();save()});
+$('f-site').addEventListener('change',()=>{$('f-site').value=$('f-site').value.toUpperCase().replace(/\s+/g,'');render();save()});
 
 /* ---------- 狀態 ---------- */
 let mode='ins',tab='ins',sev='中度',penI=-1,showSite=false,showPen=false,numOn=false,list=[],raws={ins:'',tbx:''};
@@ -396,13 +391,6 @@ function candidates(text,n){
   const bg=bigrams(text);if(!bg.size)return [];
   return DATA.map(d=>{let s=0;for(const b of bg)if(d.reason.includes(b))s+=1;if(d.type==='一般巡檢')s+=.3;return[s,d]})
     .filter(x=>x[0]>=1).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
-function siteBrief(){return Object.entries(SITE_OF).map(([s,g])=>`${s}（屬${g}）：${SITES[g][s].m.slice(0,25).join('、')}`).join('\n')}
-function siteDetail(){
-  const s=curSite();if(!s)return '';
-  const subs=[...new Set(Object.values(s.s).flat())].slice(0,250);
-  const safety=[...new Set(Object.values(s.g).flat())].slice(0,250);
-  const fl=Object.entries(s.f).map(([b,f])=>b+'：'+f.join('/')).join('；');
-  return `\n目前選定廠區 ${$('f-site').value} 的資料：\n主承商：${s.m.join('、')}\n次承商：${subs.join('、')}\n棟別與樓層：${fl}\n工安人員：${safety.join('、')}`}
 const KNOW=`【專業背景】你熟悉台灣營建工地與半導體廠（TSMC）建廠的作業方式、工地用語，以及職業安全衛生法規：職業安全衛生法、職業安全衛生設施規則、營造安全衛生設施標準（2公尺以上高處作業墜落防護、開口護欄、施工架）、高架作業勞工保護措施標準、起重升降機具安全規則（吊掛、指揮、警戒區）、缺氧症預防規則與局限空間作業、危害性化學品標示及通識規則、動火作業管理、臨時用電與感電防止、上鎖掛牌（LOTO）、承攬管理與協議組織。
 【工地常用詞彙】施工架、移動式施工架、施工架交叉拉桿、A字梯、合梯、拉梯、剪刀式高空工作車（剪刀車）、曲臂式高空工作車、自走車、小蜘蛛、吊籠、全吊車、吊卡車、移動式起重機、吊掛、吊掛手、指揮手、吊鉤防脫舌片、吊帶、鋼索、警示圈圍、警戒區、三角錐、連桿、警示帶、監視人員、背負式安全帶、安全母索、安全網、防墜網、安全欄杆、護欄、開口、洞洞板、上下設備、爬梯、動火作業、監火人員、防火毯、火花防護、滅火器、局限空間、氣體偵測、通風、電銲機、自動電擊防止裝置、漏電斷路器、接地、延長線、臨時盤、電盤開盤、砂輪機、護罩、把手、堆高機、油壓板車、炮車、戰車輪、土車、倒車引導人員、模板支撐、重架、鋼構組配、桶槽、水箱、屋頂作業、消防灑水頭、消防管路、風管、電纜架（Tray）、天花板、OA地板、管道間、柱位（A柱、1柱）、施工許可（PTW）、作業主管、工安、監工、Sponsor、安管中心、承攬商、主承商、次承商、PPE、安全帽、安全眼鏡、SDS。
 【語音辨識常見錯字（依語意判斷後修正）】監試→監視、全圍/圈為→圈圍、施工價→施工架、掉掛/調掛→吊掛、安全袋→安全帶、安全目索→安全母索、河堤/何梯→合梯、動動板→洞洞板、凍火/洞火→動火、防火談→防火毯、露電→漏電、沙輪機→砂輪機、戶欄→護欄、公安→工安、推高機→堆高機、剪刀材→剪刀車、侷限→局限。
@@ -415,8 +403,8 @@ function insPrompt(raw){
 格式：{"date":"MM/DD","site":"廠區代碼","bldg":"棟別","floor":"樓層","main":"主承商","sub":"次承商","content":"缺失描述","risk":"輕度|中度|重度|嚴重","pen":罰則編號}
 規則：
 - 口述沒提到的欄位給 ""，不要猜。date 只有明講日期才填。
-- site 必須是下方廠區清單中的代碼（如 F22P4、F22P5、AP7P3）。口述常省略廠區：若有說「F22 P5」「P5」就對應 F22P5；若只說主承商，且該主承商只出現在一個廠區，可填那個廠區；無法判斷就給 ""（沿用目前選定的廠區）。
-- 棟別、樓層、主承商、次承商、工安姓名請對應成清單中的正式寫法，並修正語音辨識的同音錯字。樓層格式如 L10、LB1、RF。
+- site 是廠區代碼，寫成英數連寫大寫（如 F22P4、AP7P3、F18P10）。口述說「F22 P5」寫 F22P5；只說「P5」時，用目前廠區的前綴補上（目前是 F22P4 就寫 F22P5）；沒提到給 ""（沿用目前廠區）。
+- 棟別、樓層、主承商、次承商、人名請修正語音辨識的同音錯字；若下方「常用名稱」有相近的就用那個寫法。樓層格式如 L10、LB1、RF。
 - content 用正式書面語、全形標點，一段話依序寫：作業項目（多項用頓號）、缺失事實、現場處置與通知對象。不要寫日期、廠區、承商、風險等級；結尾不加句號。
   參考：「消防電拉設、自走車作業，施工未設立警示圈圍、下方無監視人員，已立即要求暫停作業並通知工安XXX改善」
   參考：「消防灑水頭裝設作業，人員違規踩踏消防管路移動，現場無合格上下設備，現場立即暫停工作，並通知工安XXX重新進行宣導，已通知Sponsor OOO」
@@ -425,9 +413,7 @@ function insPrompt(raw){
 - risk：口述有明講等級就用口述的；否則 ""（系統會用罰則分級）。
 ${KNOW}
 目前表單值：${JSON.stringify(cur)}
-
-廠區清單（代碼：主承商）：
-${siteBrief()}${siteDetail()}
+${histHint()}
 
 候選罰則（編號｜項次｜類別｜違反事由｜分級）：
 ${cands.map(d=>`${d.i}｜${d.code}｜${d.cat}｜${d.reason}｜${d.sev}`).join('\n')||'（無）'}
@@ -440,27 +426,24 @@ function tbxPrompt(raw){
 規則：
 - 每一則宣導事項獨立成一項，正式、簡潔的宣導語氣，全形標點，結尾不加句號；保留原本的要求與罰則，不新增口述沒有的內容。
   參考：「動火作業下方不得有易燃物，未覆蓋防火毯者須完整覆蓋」「砂輪機把手請勿拆除，如有拆除需求請與管理職聯繫並通報安管中心」
-- 修正語音辨識同音錯字，主承商對應成清單中的正式名稱。
-- 沒提到的 date、site、main 給 ""。site 必須是清單中的代碼；只說主承商且該主承商只在一個廠區時可填該廠區。
+- 修正語音辨識同音錯字；主承商若下方「常用名稱」有相近的就用那個寫法。
+- 沒提到的 date、site、main 給 ""。site 寫成英數連寫大寫（如 F22P4）；只說「P5」時用目前廠區的前綴補上。
 - 先理解宣導的目的（要防止什麼危害、要求落實什麼措施），用正確工地與職安術語改寫。
 ${KNOW}
-目前選定廠區：${$('f-site').value}
-
-廠區清單（代碼：主承商）：
-${siteBrief()}
+目前廠區：${$('f-site').value||'（未填）'}
+${histHint()}
 
 口述內容：
 ${raw}`}
-function inferSiteFromMain(m){
-  if(!m)return;const s=curSite();if(s&&s.m.includes(m))return;
-  const hits=Object.keys(SITE_OF).filter(c=>SITES[SITE_OF[c]][c].m.includes(m));if(hits.length===1)setSite(hits[0])}
+function histHint(){const n={main:'主承商',sub:'次承商',bldg:'棟別'};const a=Object.keys(n).filter(k=>HIST[k]&&HIST[k].length).map(k=>n[k]+'：'+HIST[k].slice(0,30).join('、'));
+  return a.length?'常用名稱（使用者過去輸入過的）：\n'+a.join('\n')+'\n':''}
 function apply(o){
   if(!o||typeof o!=='object')throw new Error('bad');
   const str=v=>typeof v==='string'?v.trim():'';
   const p=mode==='ins'?'f-':'t-';
   if(str(o.date))$(p+'date').value=str(o.date);
   if(str(o.main))$(p+'main').value=str(o.main);
-  if(!(str(o.site)&&setSite(str(o.site))))inferSiteFromMain($(p+'main').value.trim());
+  if(str(o.site))setSite(str(o.site));
   if(mode==='ins'){
     ['bldg','floor','sub'].forEach(k=>{if(str(o[k]))$('f-'+k).value=str(o[k])});
     if(str(o.content))$('f-content').value=str(o.content);
@@ -494,7 +477,7 @@ async function copy(text){
   catch(e){const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');
     ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);
     let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
-$('copy1').onclick=async()=>{const t=build();if(!t){toast('還沒有內容');return}toast(await copy(t)?'已複製，可貼到群組':'複製失敗，請長按預覽文字手動複製')};
+$('copy1').onclick=async()=>{const t=build();if(!t){toast('還沒有內容');return}remember();toast(await copy(t)?'已複製，可貼到群組':'複製失敗，請長按預覽文字手動複製')};
 const hm=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 function drawCount(){document.querySelectorAll('.cnt').forEach(e=>e.textContent=list.length?`(${list.length})`:'');document.querySelector('.cnt2').textContent=list.length||''}
 function drawList(){
@@ -510,7 +493,7 @@ function drawList(){
     const x=document.createElement('button');x.className='btn danger';x.type='button';x.textContent='刪除';x.onclick=()=>{const del=list.splice(i,1)[0];drawList();save();toast('已刪除一則')};
     r.append(c,x);d.append(w,ta,r);L.appendChild(d)})}
 $('add').onclick=()=>{const t=build();if(!t){toast('還沒有內容');return}
-  list.push({t,at:Date.now(),k:mode});drawCount();toast(`已加入清單（共 ${list.length} 則）`);
+  remember();list.push({t,at:Date.now(),k:mode});drawCount();toast(`已加入清單（共 ${list.length} 則）`);
   $('raw').value='';raws[mode]='';
   if(mode==='ins'){$('f-content').value='';setPen(-1);setSev('中度')}else $('t-items').value='';
   $('msg').textContent='';render();save()};
@@ -571,7 +554,7 @@ $('mic').onclick=()=>{
   try{dict.start();micState(true)}catch(e){micState(false)}};
 
 /* ---------- 啟動 ---------- */
-if(!setSite('F22P4')){fillSite();refreshLists()}
+refreshLists();
 $('f-date').value=today();$('t-date').value=today();setSev('中度');syncTg();drawPen();
 if(local)restore(local);else{render();drawList()}
 setTab('ins');
@@ -579,7 +562,7 @@ $('gear').onclick=()=>{$('s-key').value=getKey();$('s-model').value=getModel();$
 $('s-no').onclick=()=>$('setm').classList.add('hide');
 $('s-ok').onclick=()=>{try{localStorage.setItem('gt-api-key',$('s-key').value.trim());localStorage.setItem('gt-api-model',$('s-model').value)}catch(e){}
   $('setm').classList.add('hide');toast('設定已儲存')};
-if(!Object.keys(SITES).length||!DATA.length)toast('資料檔讀取失敗，請確認 data 資料夾已上傳');
+if(!DATA.length)toast('罰則資料讀取失敗，請確認 data 資料夾已上傳');
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
